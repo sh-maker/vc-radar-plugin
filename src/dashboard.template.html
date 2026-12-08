@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VC Radar dashboard</title>
+<style>
+:root {
+  --bg: #F5F7F6; --card: #FFFFFF; --ink: #16201B; --muted: #5B6A63; --line: #DCE4DF;
+  --pine: #0E2A21; --pine2: #1D4A3B; --sage: #8FB5A5; --active: #17714A; --slow: #8A5A08; --quiet: #7A8781;
+  --signal: #FF6B2C; --badge-bg: #FFE9DE; --badge-ink: #A1400F; --sel: #EAF4EF;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1513; --card: #17201C; --ink: #E7EEEA; --muted: #9BADA5; --line: #2A3631;
+    --pine: #0B1E17; --pine2: #2C6B55; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
+    --badge-bg: #3A2418; --badge-ink: #FFB48A;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+a { color: var(--pine2); }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: flex-start; }
+.head-text h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+.head-text p { margin: 2px 0; }
+.muted { color: var(--muted); }
+.actions { display: flex; gap: 8px; }
+.actions button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 600; }
+.actions button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
+.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.tile b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 13px; }
+.note { background: var(--badge-bg); color: var(--badge-ink); border-radius: 8px; padding: 8px 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.filters button.on { background: var(--pine); color: #fff; border-color: var(--pine); }
+.work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+.inv-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.inv-list li + li { border-top: 1px solid var(--line); }
+.row { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); padding: 10px 12px; }
+.row:hover { background: var(--sel); }
+.row.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--signal); }
+.row small { display: block; color: var(--muted); font-size: 12.5px; }
+.tier { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; font-weight: 800; font-size: 13px; background: var(--line); }
+.t-A { background: var(--pine); color: #fff; } .t-B { background: #D7EFE2; color: #1A6E45; } .t-Cut { opacity: .6; }
+.st { text-align: right; font-size: 13px; font-weight: 600; }
+.s-ACTIVE { color: var(--active); } .s-SLOW { color: var(--slow); } .s-QUIET { color: var(--quiet); }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; position: sticky; top: 12px; }
+.panel h3 { margin: 0 0 4px; font-size: 20px; }
+.panel h4, .card h4, .sec h4 { margin: 14px 0 4px; font-size: 14px; }
+.meta { color: var(--muted); }
+.email pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; font-size: 14px; margin: 6px 0; }
+.email button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 7px; padding: 5px 11px; }
+.reasons { border-collapse: collapse; font-size: 13px; width: 100%; }
+.reasons td { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; vertical-align: top; }
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 12px; }
+.sec summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+.card { border-top: 1px solid var(--line); padding: 6px 0; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: var(--badge-bg); color: var(--badge-ink); vertical-align: 1px; }
+.empty { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.show { opacity: 1; }
+#print-root { display: none; }
+@media (max-width: 860px) { .work { grid-template-columns: 1fr; } .panel { position: static; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media print {
+  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; }
+  body { background: #fff; font-size: 11pt; }
+  .screen { display: none !important; }
+  #print-root { display: block; }
+  .report .tiles { grid-template-columns: repeat(5, 1fr); }
+  .psec { break-before: page; page-break-before: always; }
+  .psec:first-of-type { break-before: auto; page-break-before: auto; }
+  .pinv { break-inside: avoid; page-break-inside: avoid; border-top: 1px solid #ccc; padding-top: 6px; }
+  a { color: #000; text-decoration: underline; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; color: #555; word-break: break-all; }
+}
+</style>
+</head>
+<body>
+<script id="radar-data" type="application/json">__RADAR_DATA__</script>
+<div class="wrap">
+  <div class="screen">
+    <div class="top"><div id="head"></div>
+      <div class="actions"><button type="button" id="csv">⬇ CSV</button><button type="button" id="print" class="primary">🖨 Print / Save as PDF</button></div>
+    </div>
+    <div id="tiles"></div>
+    <div id="note"></div>
+    <div id="filters"></div>
+    <div class="work"><div id="list"></div><div id="panel"></div></div>
+    <div id="sections"></div>
+  </div>
+  <div id="print-root"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>/*__RADAR_CORE__*/</script>
+<script>/*__RADAR_UI__*/</script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var raw;
+  try { raw = JSON.parse($("radar-data").textContent); } catch (e) { raw = null; }
+  if (!raw || raw.version !== 1) {
+    document.querySelector(".wrap").innerHTML = '<div class="empty"><h1>VC Radar</h1><p>This dashboard has no data yet. Run VC Radar in Claude to fill it.</p></div>';
+    return;
+  }
+  var p;
+  try {
+    p = RadarCore.prepare(raw, raw.generated || new Date().toISOString().slice(0, 10));
+    RadarUI.printReport(p); RadarUI.sections(p);
+  } catch (err) {
+    document.querySelector(".wrap").innerHTML = '<div class="empty"><h1>VC Radar</h1><p>This data file could not be read (' +
+      RadarUI.esc(err && err.message) + '). Ask Claude to rewrite vc-radar-data.json following data-schema.md.</p></div>';
+    return;
+  }
+  var state = { filter: "all", selected: p.investors.length ? p.investors[0].key : null };
+
+  function toast(t) { var el = $("toast"); el.textContent = t; el.className = "toast show"; setTimeout(function () { el.className = "toast"; }, 1800); }
+
+  function draw() {
+    var items = RadarUI.filterInvestors(p.investors, state.filter);
+    if (!items.some(function (i) { return i.key === state.selected; })) state.selected = items.length ? items[0].key : null;
+    $("filters").innerHTML = RadarUI.filters(state.filter);
+    $("list").innerHTML = RadarUI.investorList(items, state.selected,
+      p.investors.length ? "No investors match this filter. Choose All to see every investor." : "");
+    var sel = p.investors.filter(function (i) { return i.key === state.selected; })[0];
+    $("panel").innerHTML = items.length ? RadarUI.panel(sel) : "";
+  }
+
+  $("head").innerHTML = RadarUI.header(p);
+  $("tiles").innerHTML = RadarUI.tiles(p);
+  $("note").innerHTML = p.coverage ? '<p class="note">' + RadarUI.esc(p.coverage) + "</p>" : "";
+  $("sections").innerHTML = RadarUI.sections(p);
+  $("print-root").innerHTML = RadarUI.printReport(p);
+  document.title = "VC Radar · " + (p.brief.company || "dashboard");
+  draw();
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("button") : null;
+    if (!t) return;
+    if (t.dataset.filter) { state.filter = t.dataset.filter; draw(); }
+    else if (t.dataset.key) {
+      state.selected = t.dataset.key; draw();
+      if (window.matchMedia("(max-width: 860px)").matches) $("panel").scrollIntoView({ behavior: "smooth" });
+    } else if (t.hasAttribute("data-copy")) {
+      var text = t.getAttribute("data-copy");
+      var done = function () { toast("Email copied"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      else { fallback(text); done(); }
+    }
+  });
+  function fallback(text) {
+    var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* nothing more to try */ }
+    ta.remove();
+  }
+  $("csv").onclick = function () {
+    var name = "vc-radar-" + String(p.brief.company || "startup").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
+      "-" + (raw.generated || "") + ".csv";
+    var blob = new Blob([RadarCore.toCSV(p)], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  };
+  $("print").onclick = function () { window.print(); };
+})();
+</script>
+</body>
+</html>

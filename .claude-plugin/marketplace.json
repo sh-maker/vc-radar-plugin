@@ -1,0 +1,11 @@
+{
+  "name": "vc-radar-marketplace",
+  "owner": { "name": "VC Radar" },
+  "plugins": [
+    {
+      "name": "vc-radar",
+      "source": "./",
+      "description": "Investor research for startups, delivered as one dashboard with CSV and PDF."
+    }
+  ]
+}

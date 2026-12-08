@@ -1,0 +1,11 @@
+{
+  "name": "vc-radar-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tests and build for the VC Radar Claude plugin. No dependencies.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build": "node scripts/build.mjs"
+  }
+}
