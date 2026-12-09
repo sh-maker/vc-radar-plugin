@@ -42,7 +42,8 @@ The dashboard recomputes status, score, tier and summary itself, so never write 
 | `hq_country`, `website`, `stages`, `check_size` | only when a source shows them |
 | `from_companies[]` | names of similar companies this investor backed |
 | `led_count` | how many of those rounds it led |
-| `deals[]` | last 3 deals: `company, description, sector, round, month, role ("lead"/"participant"/"unknown"), country, link, checked` |
+| `new_fund` | optional `{month, link}`: a new fund announced in the last 12 months; counts as recent activity |
+| `deals[]` | last 3 deals: `company, description, sector, round, month, role ("lead"/"participant"/"unknown"), country, link, checked` (+ optional `source_quality`) |
 | `partner` | `{name, title, why, link, checked}` or `null` |
 | `warm[]` | `{name, how}` from the founder's LinkedIn connections file; names only |
 | `why_fit` | one or two sentences, from the sourced facts |
@@ -52,6 +53,7 @@ The dashboard recomputes status, score, tier and summary itself, so never write 
 ## `programs[]`
 `name, government, country, state, kind, amount, stages, eligibility, status ("open"/"upcoming"/"closed"),
 deadline, month (announced or opened), stealth_ok (true/false), stealth_note, apply_steps[], link, checked`
+(+ optional `source_quality`)
 
 ## `filings[]`
 `country ("IN"/"US"/"CA"), company, form, month, amount, investors[], link, checked`
@@ -64,3 +66,10 @@ deadline, month (announced or opened), stealth_ok (true/false), stealth_note, ap
 
 ## `sources[]`
 `{title, link, checked}`
+
+## Optional fields added by `merge.py`
+- `source_quality` on deals and programs: `"official"` (government or regulator site), `"news"` or `"aggregator"`
+  (data sites such as Tracxn, Crunchbase, CB Insights). The dashboard marks aggregator-only sources.
+- `merge.py` builds this file from the helpers' `parts/*.json`: it de-duplicates, fixes allowed values (`group`,
+  `role`, program `status`), fills `key`, `from_companies`, `led_count` and `sources`, and drops unknown fields.
+  Writing the file by hand in this shape is still fine.

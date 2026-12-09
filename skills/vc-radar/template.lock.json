@@ -1,0 +1,8 @@
+{
+  "version": "0.3.0",
+  "note": "Written by npm run build. Do not edit: render.py checks these fingerprints before every dashboard.",
+  "files": {
+    "dashboard.html": "9d570bf89618c588f289310550bb0fb18deb0aeb0afc9cd25ee95d719c50b1c8",
+    "core.cjs": "a24b575c20ac2c98db4d900ea62016e815acf3d0c9daf146d1a8711fa9c9972f"
+  }
+}

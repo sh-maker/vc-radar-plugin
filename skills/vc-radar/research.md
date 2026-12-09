@@ -41,7 +41,7 @@ matches to `warm` as `{name, how}` (for example "works at Northlight Ventures").
 Search programs for startups announced, opened or open in the last 12 months, in the founder's **country and
 state**: central/federal, state/provincial and city programs, agencies, government-backed funds. For each: name,
 government, country, state, kind, amount, stages, eligibility, status (open, upcoming, closed), deadline, the month
-it was announced or opened, the link, and `apply_steps` (see outreach.md). Mark `stealth_ok: true` with a
+it was announced or opened, the link, and `apply_steps` (see outreach.md; the gov-programs helper writes them). Mark `stealth_ok: true` with a
 `stealth_note` when the program accepts pre-launch or unannounced startups, takes confidential applications, or
 funds without a public announcement.
 
@@ -67,6 +67,8 @@ government programs; the dashboard shows "Filings and government programs are no
 Investors and similar companies still work everywhere.
 
 ## 5. Also worth a look (2-3 other countries)
+If the founder's "investors from" names countries outside their own, cover those first (up to 4), each with up to 2
+active investors (full investor objects, added to `investors`) and programs open to foreign startups.
 Find the 2-3 countries outside the founder's own with the most funding rounds in the founder's sector in the last
 12 months (India, the United States and Canada first; others such as Singapore, the UAE or the UK when they are
 clearly more active). For each: why, with a source link; the active investors from your list based there

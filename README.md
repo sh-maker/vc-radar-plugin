@@ -38,6 +38,7 @@ Type `/vc-radar`, or just ask: "Find investors for my startup." VC Radar will:
 - **Sections:** Government programs (eligibility, deadline, **how to apply**, Stealth OK), Similar companies and their
   investors, Public filings, **Also worth a look** (2-3 other countries funding your sector most), week-by-week
   outreach plan.
+- **⬇ Excel:** a workbook with one sheet per section, starting with "1 How to read".
 - **⬇ CSV:** everything in one file with a `section` column; opens in Excel.
 - **🖨 Print / Save as PDF:** a 9-section report with every investor expanded and all links printed.
 
@@ -51,11 +52,44 @@ Type `/vc-radar`, or just ask: "Find investors for my startup." VC Radar will:
   public profiles and the firm's own pitch page.
 - It lists who invests and how to reach them; it is not investment advice.
 
+## What's new in 0.3.0
+
+- **One fixed format for every search:** each run delivers the dashboard, the Excel workbook, the PDF
+  (`render.py --pdf`, when Playwright is installed; otherwise the Print button) and the CSV, all from the plugin's
+  own template.
+
+- **Independent reviewer:** before delivery a separate helper re-opens every source; unsupported claims are removed
+  and the rest are marked "not re-confirmed" or "detail differs" where needed.
+- **Excel workbook** (⬇ Excel button and `render.py --xlsx`): 1 How to read · 2 Private VC · 3 Government & Public
+  Funds · 4 Other Investors · 5 Government Programs · 6 Similar Companies · 7 Public Filings · 8 Other Countries ·
+  9 Outreach Plan · 10 Sources. Filters and frozen headers on every list sheet.
+- **PDF fixed:** no more half-empty pages; link hosts instead of full addresses in the text; an at-a-glance table.
+- **Clearer dashboard:** cover band, "start here" cards, search, counts on filters, score bars, section navigation;
+  every jargon term carries a * that links to a plain-language glossary (also in the PDF and the workbook).
+- **Enterprise security:** Content-Security-Policy blocks all network access from the dashboard, a SHA-256 data
+  fingerprint with `render.py --verify`, formula-safe exports, input limits in `merge.py`. See `SECURITY.md`.
+
+## What's new in 0.2.0
+
+- **Faster, fewer tokens:** all independent helpers start at once; investor checks run in parallel batches of 5
+  with a fetch budget; helpers write files and reply in one line; `merge.py` merges and checks everything, and a
+  fill-in pass runs only for top investors with missing fields.
+- **Better ranking:** generic words ("AI", "tech", "app") no longer count as a sector match, thin deal lists are not
+  penalised, and a new fund counts as recent activity.
+- **More of what the founder asked for:** helpers write outreach steps, emails and how-to-apply steps; the
+  founder's other target countries are covered, and their investors join the main list.
+- **Works inside claude.ai:** CSV and Print save through the page's downloads permission (or CSV is copied to the
+  clipboard); aggregator-only sources are marked.
+
 ## For developers
 
 - Edit `src/core.js` (checks, status, score, CSV) and `src/ui.js` (views), then `npm run build` to rebuild
   `skills/vc-radar/dashboard.html`. Never edit the built file by hand.
-- Tests (no dependencies): `npm test` (Node 21+) and `python -m unittest tests/test_render.py`.
+- `npm run build` also copies `src/core.js` to `skills/vc-radar/core.cjs`, so the CSV step works when the skill
+  folder is used on its own.
+- `skills/vc-radar/merge.py` merges the helpers' `parts/*.json`, fixes field names and allowed values, and prints a
+  short report (candidates to check, gaps, top investors, nearest deadlines).
+- Tests (no dependencies): `npm test` (Node 21+) and `python -m unittest discover -s tests`.
 - Try a sample: `python skills/vc-radar/render.py tests/fixtures/sample.json out/sample.html --csv`, then open the HTML.
 - Manual end-to-end checks: `docs/test-briefs.md`.
 - Release: bump `version` in `.claude-plugin/plugin.json`, push to GitHub (you run git), and in claude.ai ask the org

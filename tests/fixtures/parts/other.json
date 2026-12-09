@@ -1,0 +1,25 @@
+{
+ "other_countries": [
+  {
+   "country": "United States",
+   "why": "Most digital health rounds (sample)",
+   "why_link": "https://report.example.com/h1",
+   "investors": [
+    {
+     "name": "Delta Health Fund",
+     "group": "private_vc",
+     "hq_country": "United States",
+     "deal": {
+      "company": "NoteAI (sample)",
+      "description": "AI notes for doctors",
+      "round": "Pre-seed (lead)",
+      "month": "2026-04",
+      "link": "https://news.example.com/noteai"
+     }
+    }
+   ],
+   "program_names": []
+  }
+ ],
+ "programs": []
+}

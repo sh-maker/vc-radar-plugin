@@ -3,100 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>VC Radar dashboard</title>
 <style>
+/* VOICE clinical, calm, trustworthy · IDEA an investment memo folder: a green cover band, then ruled pages ·
+   PICTURE the ranked investor list beside the open memo · COLOUR pine green field, white paper, one signal orange ·
+   TYPE system UI, four sizes · LAYOUT cover band, start-here cards, list + memo, then sections */
 :root {
-  --bg: #F5F7F6; --card: #FFFFFF; --ink: #16201B; --muted: #5B6A63; --line: #DCE4DF;
+  --bg: #F3F6F4; --card: #FFFFFF; --ink: #16201B; --muted: #5B6A63; --line: #DCE4DF;
   --pine: #0E2A21; --pine2: #1D4A3B; --sage: #8FB5A5; --active: #17714A; --slow: #8A5A08; --quiet: #7A8781;
-  --signal: #FF6B2C; --badge-bg: #FFE9DE; --badge-ink: #A1400F; --sel: #EAF4EF;
+  --signal: #FF6B2C; --badge-bg: #FFE9DE; --badge-ink: #A1400F; --sel: #EAF4EF; --band-ink: #E6F2EC;
 }
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0F1513; --card: #17201C; --ink: #E7EEEA; --muted: #9BADA5; --line: #2A3631;
-    --pine: #0B1E17; --pine2: #2C6B55; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
+    --pine: #0B1E17; --pine2: #6FC3A0; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
     --badge-bg: #3A2418; --badge-ink: #FFB48A;
   }
 }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+:root[data-theme="dark"] {
+  --bg: #0F1513; --card: #17201C; --ink: #E7EEEA; --muted: #9BADA5; --line: #2A3631;
+  --pine: #0B1E17; --pine2: #6FC3A0; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
+  --badge-bg: #3A2418; --badge-ink: #FFB48A;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; overflow-x: clip; }
 a { color: var(--pine2); }
 button { font: inherit; cursor: pointer; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
-.top { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: flex-start; }
-.head-text h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
-.head-text p { margin: 2px 0; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.band { background: var(--pine); color: var(--band-ink); }
+.band a { color: #fff; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+.band .wrap { padding-top: 26px; padding-bottom: 22px; }
+.top { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: flex-start; }
+.eyebrow { margin: 0 0 2px; font-size: 13px; color: var(--sage); }
+.head-text h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1.05; color: #fff; text-wrap: balance; }
+.head-text .lede { margin: 6px 0 8px; font-size: 16px; max-width: 70ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+.chips span { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.band .muted { color: var(--sage); }
 .muted { color: var(--muted); }
-.actions { display: flex; gap: 8px; }
-.actions button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 600; }
-.actions button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
-.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0; }
-.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.tile b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.tile span { color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; border-radius: 8px; padding: 9px 14px; font-weight: 600; min-height: 44px; }
+.actions button.primary { background: var(--signal); border-color: var(--signal); color: #1b0d05; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; }
+.tile b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.tile span { color: var(--band-ink); font-size: 13px; }
+.ast { text-decoration: none; font-weight: 800; color: var(--signal); padding: 0 1px; }
+.secnav { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.secnav .in { display: flex; gap: 4px; overflow-x: auto; max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+.secnav a { flex: none; padding: 12px 10px; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 600; border-bottom: 2px solid transparent; }
+.secnav a:hover { border-bottom-color: var(--signal); }
+h2.h { font-size: 20px; margin: 26px 0 10px; }
 .note { background: var(--badge-bg); color: var(--badge-ink); border-radius: 8px; padding: 8px 12px; }
-.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card3 { display: grid; grid-template-columns: 36px 1fr; gap: 10px; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.card3:hover { border-color: var(--pine2); }
+.card3 .rank { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); color: #fff; font-weight: 800; }
+.card3 b { display: block; font-size: 16px; }
+.card3 small { display: block; color: var(--muted); margin-bottom: 4px; }
+.card3 span span { display: block; font-size: 14px; }
+.card3 .who { margin-top: 6px; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+.tools input { flex: 1 1 220px; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); min-height: 44px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13px; min-height: 36px; }
+.filters button small { color: var(--muted); font-weight: 700; margin-left: 2px; }
 .filters button.on { background: var(--pine); color: #fff; border-color: var(--pine); }
+.filters button.on small { color: var(--sage); }
+.legend { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
 .work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
 .inv-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .inv-list li + li { border-top: 1px solid var(--line); }
-.row { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); padding: 10px 12px; }
+.row { width: 100%; display: grid; grid-template-columns: 30px 1fr auto auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); padding: 10px 12px; min-height: 52px; }
 .row:hover { background: var(--sel); }
 .row.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--signal); }
 .row small { display: block; color: var(--muted); font-size: 12.5px; }
+.sc { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.sc small { display: inline; font-weight: 400; }
 .tier { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; font-weight: 800; font-size: 13px; background: var(--line); }
 .t-A { background: var(--pine); color: #fff; } .t-B { background: #D7EFE2; color: #1A6E45; } .t-Cut { opacity: .6; }
-.st { text-align: right; font-size: 13px; font-weight: 600; }
+.st { text-align: right; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .s-ACTIVE { color: var(--active); } .s-SLOW { color: var(--slow); } .s-QUIET { color: var(--quiet); }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; position: sticky; top: 12px; }
-.panel h3 { margin: 0 0 4px; font-size: 20px; }
-.panel h4, .card h4, .sec h4 { margin: 14px 0 4px; font-size: 14px; }
-.meta { color: var(--muted); }
-.email pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; font-size: 14px; margin: 6px 0; }
-.email button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 7px; padding: 5px 11px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; position: sticky; top: 56px; max-height: calc(100vh - 70px); overflow: auto; }
+.panel h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.15; }
+.panel h4, .card h4, .sec h4 { margin: 16px 0 4px; font-size: 14px; }
+.meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--sel); color: var(--ink); white-space: nowrap; }
+.pill.led { background: var(--pine); color: #fff; }
+.pill.p-open { background: #D7EFE2; color: #1A6E45; } .pill.p-upcoming { background: var(--badge-bg); color: var(--badge-ink); } .pill.p-closed { background: var(--line); color: var(--muted); }
+.why { font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.deals { padding-left: 18px; } .deals .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.src-agg { font-size: 12px; color: var(--badge-ink); }
+.email { border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+.email-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--sel); }
+.email pre { white-space: pre-wrap; padding: 10px; font: inherit; font-size: 14px; margin: 0; }
+.email button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 7px; padding: 5px 11px; min-height: 34px; }
 .reasons { border-collapse: collapse; font-size: 13px; width: 100%; }
+.reasons th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 8px 4px 0; }
 .reasons td { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; vertical-align: top; }
-.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 12px; }
-.sec summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+.reasons .num { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.bar { display: inline-block; width: 64px; height: 6px; background: var(--line); border-radius: 3px; vertical-align: middle; }
+.bar span { display: block; height: 6px; background: var(--active); border-radius: 3px; }
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 12px; scroll-margin-top: 56px; }
+.sec summary { cursor: pointer; font-weight: 700; font-size: 17px; min-height: 32px; }
 .card { border-top: 1px solid var(--line); padding: 6px 0; }
 .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: var(--badge-bg); color: var(--badge-ink); vertical-align: 1px; }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.week { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 18px; margin: 8px 0; }
+.gloss div { scroll-margin-top: 64px; } .gloss div:target { background: var(--badge-bg); border-radius: 6px; }
+.gloss dt { font-weight: 700; } .gloss dd { margin: 0 0 4px; color: var(--muted); }
+.srcs { font-size: 13px; columns: 2 360px; } .srcs li { break-inside: avoid; overflow-wrap: anywhere; }
+.clist li { margin-bottom: 6px; }
 .empty { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.foot { margin: 28px 0 10px; font-size: 13px; color: var(--muted); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 .toast.show { opacity: 1; }
 #print-root { display: none; }
-@media (max-width: 860px) { .work { grid-template-columns: 1fr; } .panel { position: static; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 960px) { .top3 { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .work { grid-template-columns: 1fr; } .panel { position: static; max-height: none; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .row { grid-template-columns: 28px 1fr auto; } .row .sc { display: none; } }
+/* Print / PDF: no forced page per investor (that left half-empty pages); short link hosts in the text, full
+   addresses only in the Sources section; headings stay with what follows. */
+@page { size: A4; margin: 14mm 12mm; }
 @media print {
-  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; }
-  body { background: #fff; font-size: 11pt; }
-  .screen { display: none !important; }
+  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; --sel: #f1f5f3; }
+  body { background: #fff; font-size: 10pt; line-height: 1.4; }
+  .screen, .band, .secnav { display: none !important; }
   #print-root { display: block; }
-  .report .tiles { grid-template-columns: repeat(5, 1fr); }
+  .wrap { padding: 0; max-width: none; }
+  .report .head-text h1 { color: #000; font-size: 22pt; }
+  .report .head-text .eyebrow, .report .chips span { color: #333; border-color: #bbb; }
+  .report .tiles { grid-template-columns: repeat(5, 1fr); margin: 8pt 0; }
+  .report .tile { background: #fff; border: 1px solid #ccc; padding: 6pt 8pt; }
+  .report .tile b { color: #000; font-size: 16pt; } .report .tile span { color: #333; }
   .psec { break-before: page; page-break-before: always; }
   .psec:first-of-type { break-before: auto; page-break-before: auto; }
-  .pinv { break-inside: avoid; page-break-inside: avoid; border-top: 1px solid #ccc; padding-top: 6px; }
+  .psec h2 { font-size: 15pt; margin: 0 0 6pt; }
+  .pinv { border-top: 2px solid #0E2A21; padding-top: 6pt; margin-top: 10pt; }
+  .pinv h3 { font-size: 13pt; margin: 0 0 2pt; break-after: avoid; page-break-after: avoid; }
+  h3, h4 { break-after: avoid; page-break-after: avoid; }
+  .email, table.reasons, .reasons tr, .deals li, .card, .week, .glance tr, .gloss div, li { break-inside: avoid; page-break-inside: avoid; }
+  .email-h button, .bar, .ast { display: none; }
+  .reasons th:nth-child(3), .reasons td:nth-child(3) { display: none; }
+  .glance { width: 100%; border-collapse: collapse; font-size: 9pt; } .glance th, .glance td { border-bottom: 1px solid #ccc; padding: 2pt 4pt; text-align: left; }
+  .weeks, .gloss { display: block; } .srcs { columns: 1; font-size: 8.5pt; }
   a { color: #000; text-decoration: underline; }
-  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; color: #555; word-break: break-all; }
+  a[data-host]::after { content: " (" attr(data-host) ")"; font-size: 8pt; color: #555; text-decoration: none; }
+  .psrc a[data-host]::after { content: " " attr(href); word-break: break-all; }
 }
 </style>
 </head>
 <body>
 <script id="radar-data" type="application/json">__RADAR_DATA__</script>
-<div class="wrap">
-  <div class="screen">
+<div class="screen">
+  <header class="band"><div class="wrap">
     <div class="top"><div id="head"></div>
-      <div class="actions"><button type="button" id="csv">⬇ CSV</button><button type="button" id="print" class="primary">🖨 Print / Save as PDF</button></div>
+      <div class="actions"><button type="button" id="xlsx">⬇ Excel</button><button type="button" id="csv">⬇ CSV</button><button type="button" id="print" class="primary">🖨 Print / Save as PDF</button></div>
     </div>
     <div id="tiles"></div>
+  </div></header>
+  <div class="secnav"><div class="in" id="nav"></div></div>
+</div>
+<div class="wrap">
+  <div class="screen">
     <div id="note"></div>
-    <div id="filters"></div>
+    <h2 class="h" id="start">Start here: contact these first</h2>
+    <div id="top3"></div>
+    <h2 class="h" id="investors">All investors</h2>
+    <div class="tools"><input id="search" type="search" placeholder="Search investors, partners, companies…" aria-label="Search investors"><div id="filters"></div></div>
+    <p class="legend" id="legend"></p>
     <div class="work"><div id="list"></div><div id="panel"></div></div>
     <div id="sections"></div>
+    <div id="foot"></div>
   </div>
   <div id="print-root"></div>
 </div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>/* VC Radar core: source checks, status, score, tier, summary and CSV. Pure functions, no DOM.
-   Scoring is an exact port of the old app's engine/scoring.py (score_firm), including Python's rounding.
+   Scoring follows the old app's engine/scoring.py (score_firm), including Python's rounding, with three fixes:
+   generic words ("ai", "tech", "app"...) no longer count as a sector match, sector/stage shares are taken over the
+   deals actually found (up to 3), and a sourced new fund (`new_fund`) counts as recent activity.
    Works in the browser (window.RadarCore) and in Node (module.exports). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -130,6 +222,11 @@ button { font: inherit; cursor: pointer; }
   var COVERED = ["india", "in", "bharat", "united states", "usa", "us", "u.s.", "u.s.a.", "america",
     "united states of america", "canada", "ca"];
   var TIER_ORDER = { A: 0, B: 1, C: 2, Cut: 3 };
+  /* Words too generic to show two companies are in the same space. */
+  var GENERIC = ["ai", "ml", "tech", "technology", "app", "application", "digital", "online", "data", "saas",
+    "solution", "service", "system", "tool", "management", "based", "powered", "driven", "smart", "agent", "agentic",
+    "automation", "automate", "intelligence", "artificial", "one", "into", "from", "new", "use", "using", "combining",
+    "end", "first", "native", "operating", "layer", "infrastructure", "workflow", "b2b", "b2c", "enterprise"];
 
   /* Python's round(): halves go to the nearest even number. */
   function pyRound(x) {
@@ -173,7 +270,7 @@ button { font: inherit; cursor: pointer; }
   function briefWords(brief) {
     var w = {};
     ["sector", "keywords", "oneliner"].forEach(function (k) { Object.assign(w, words(brief[k] || "")); });
-    ["platform", "company", "startup", "software", "build", "help", "with", "that", "your"].forEach(function (x) {
+    ["platform", "company", "startup", "software", "build", "help", "with", "that", "your"].concat(GENERIC).forEach(function (x) {
       delete w[x];
     });
     return w;
@@ -286,7 +383,8 @@ button { font: inherit; cursor: pointer; }
   }
 
   function statusOf(inv, today) {
-    var deals = (inv.deals || []).filter(function (x) { return parseMonth(x.month); }).slice()
+    var nf = inv.new_fund && isLink(inv.new_fund.link) && goodMonth(inv.new_fund.month, today) ? [{ month: goodMonth(inv.new_fund.month, today) }] : [];
+    var deals = (inv.deals || []).concat(nf).filter(function (x) { return parseMonth(x.month); }).slice()
       .sort(function (a, b) { return a.month < b.month ? 1 : a.month > b.month ? -1 : 0; });
     if (!deals.length) return { status: "QUIET", last_deal: null, months_since: null };
     var m = monthsSince(deals[0].month, today);
@@ -314,13 +412,14 @@ button { font: inherit; cursor: pointer; }
 
     var bw = briefWords(brief || {}), hits = 0;
     deals.forEach(function (d) { if (overlap(bw, words((d.sector || "") + " " + (d.description || "")))) hits++; });
-    var sec = deals.length ? pyRound(15 * hits / 3.0) : 0;
+    var base = Math.min(3, deals.length);
+    var sec = deals.length ? pyRound(15 * Math.min(hits, base) / base) : 0;
     reasons.push(["Sector of recent deals", sec, 15, hits + " of last " + deals.length + " in your space"]);
     pts += sec;
 
     var want = normRound((brief || {}).stage);
     var stHits = deals.filter(function (d) { return want && normRound(d.round) === want; }).length;
-    var stg = deals.length ? pyRound(15 * stHits / 3.0) : 0;
+    var stg = deals.length ? pyRound(15 * Math.min(stHits, base) / base) : 0;
     reasons.push(["Stage of recent deals", stg, 15, stHits + " of last " + deals.length + " at " + (want || "your stage")]);
     pts += stg;
 
@@ -421,6 +520,216 @@ button { font: inherit; cursor: pointer; }
     return d;
   }
 
+  /* Plain-language meanings for every term the dashboard, PDF and workbook mark with *. */
+  var GLOSSARY = [
+    ["tier", "Tier", "A = contact first (fit 8-10), B = good fit (6-7), C = weaker fit (1-5), Cut = no deal in the last 24 months."],
+    ["fit", "Fit score", "1 to 10, from: how recent their last deal is, similar companies they backed, sector and stage of recent deals, whether they lead rounds, a warm path, and your target region."],
+    ["status", "Active / Slow / Quiet", "Last sourced deal (or new fund) within 12 months / 12-24 months / over 24 months or none found."],
+    ["lead", "Lead investor", "The investor who sets the round's terms and usually writes the largest check; others follow."],
+    ["stage", "Pre-seed / Seed / Series A", "Funding stages from earliest to later: pre-seed (idea to first users), seed (early traction), Series A (proven growth)."],
+    ["check", "Check size", "How much one investor usually puts into one company in one round."],
+    ["private_vc", "Private VC", "A private venture capital firm that invests its investors' money in startups for shares."],
+    ["gov_public", "Government / public fund", "A fund owned or backed by a government: fund-of-funds, state funds, public development banks, government venture arms."],
+    ["other", "Other investors", "Corporate venture arms, family offices, angel investors, angel groups and accelerators."],
+    ["partner", "Partner", "The person at an investment firm who decides on, and champions, new investments."],
+    ["warm", "Warm intro", "An introduction from someone the investor already knows and trusts; far more likely to get a reply than a cold message."],
+    ["stealth", "Stealth OK", "The program accepts startups that have not launched or announced publicly yet."],
+    ["fof", "Fund of Funds", "A fund that invests in venture funds, not directly in startups; you reach its money by pitching the funds it backs."],
+    ["dpiit", "DPIIT recognition", "India's official startup registration (Department for Promotion of Industry and Internal Trade); needed for most Indian schemes."],
+    ["aif", "AIF", "Alternative Investment Fund: a SEBI-registered investment fund in India (most Indian VC funds are AIFs)."],
+    ["filing", "PAS-3 / Form D / Form 45-106F1", "Official filings that report a share allotment or fundraise: India (Registrar of Companies), United States (SEC), Canada (securities regulators)."],
+    ["accelerator", "Accelerator", "A program that gives a small investment, mentoring and introductions to a batch of startups over a few months."],
+    ["aggregator", "Aggregator source", "A data website (for example Tracxn or Crunchbase) rather than a news or official page; confirm before relying on it."],
+    ["review", "Reviewer check", "An independent second pass re-opened each source. 'Not re-confirmed' = the page could not be opened again; 'detail differs' = the main fact holds but one detail (stage, role, month or status) did not match. Claims the source did not support were removed."],
+    ["fingerprint", "Data fingerprint", "A SHA-256 code of the data behind this report; if any value is changed, the code no longer matches."]
+  ];
+  var GLOSS = {};
+  GLOSSARY.forEach(function (g) { GLOSS[g[0]] = { term: g[1], text: g[2] }; });
+
+  /* ---- Excel workbook (.xlsx), built with no library: Office Open XML parts in a stored (uncompressed) zip. ---- */
+  var CRC = (function () {
+    var t = [], c, n, k;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function utf8(s) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s);
+    return Uint8Array.from(Buffer.from(s, "utf8")); // eslint-disable-line no-undef
+  }
+  function zip(files) {
+    var parts = [], central = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var name = utf8(f[0]), data = utf8(f[1]), crc = crc32(data);
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length),
+        u32(data.length), u16(name.length), u16(0));
+      parts.push(Uint8Array.from(head), name, data);
+      central.push(Uint8Array.from([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21),
+        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+      off += head.length + name.length + data.length;
+    });
+    var csize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var end = Uint8Array.from([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(off), u16(0)));
+    var all = parts.concat(central, [end]), len = all.reduce(function (a, b) { return a + b.length; }, 0), out = new Uint8Array(len), p = 0;
+    all.forEach(function (b) { out.set(b, p); p += b.length; });
+    return out;
+  }
+  /* Text only, never formulas: every cell is an inline string or a number, so nothing in the data can run in Excel. */
+  function xml(s) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").slice(0, 32000);
+  }
+  function colName(i) { var s = ""; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
+  function sheetXML(sh) {
+    var rows = [], r = 1;
+    function row(cells, style) {
+      rows.push('<row r="' + r + '">' + cells.map(function (v, i) {
+        var ref = colName(i) + r;
+        if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '" s="' + (style || 2) + '"><v>' + v + "</v></c>";
+        return '<c r="' + ref + '" t="inlineStr" s="' + (style || 2) + '"><is><t xml:space="preserve">' + xml(v) + "</t></is></c>";
+      }).join("") + "</row>");
+      r++;
+    }
+    (sh.title || []).forEach(function (t, i) { row([t], i === 0 ? 3 : 4); });
+    var headRow = r, table = !sh.notes;
+    if (table) row(sh.cols.map(function (c) { return c[0]; }), 1);
+    sh.rows.forEach(function (x) { if (Array.isArray(x)) row(x, 2); else row(x.h, 1); });
+    var last = colName(sh.cols.length - 1) + Math.max(r - 1, headRow);
+    var frozen = table ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + headRow + '" topLeftCell="A' + (headRow + 1) +
+      '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      frozen + "<cols>" + sh.cols.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c[1] + '" customWidth="1"/>'; }).join("") +
+      "</cols><sheetData>" + rows.join("") + "</sheetData>" +
+      (table && sh.rows.length ? '<autoFilter ref="A' + headRow + ":" + last + '"/>' : "") + "</worksheet>";
+  }
+  function sheetName(s) { return String(s).replace(/[\[\]\*\?\/\\:]/g, " ").slice(0, 31); }
+
+  function reviewText(x) {
+    return x && x.review === "unconfirmed" ? "not re-confirmed" : x && x.review === "partly" ? "detail differs: " + (x.review_note || "") :
+      x && x.review === "confirmed" ? "confirmed" : "";
+  }
+  function dealText(i) {
+    return (i.deals || []).map(function (d) {
+      var r = d.review && d.review !== "confirmed" ? " [" + reviewText(d) + "]" : "";
+      return d.month + " " + d.company + (d.round ? " (" + d.round + ")" : "") + (d.role === "lead" ? " - led" : "") + r + " " + (d.link || "");
+    }).join("\n");
+  }
+  function scoreText(i) { return (i.reasons || []).map(function (r) { return r.label + ": " + r.points + "/" + r.max + " (" + r.why + ")"; }).join("\n"); }
+
+  function workbookSheets(p) {
+    var b = p.brief || {}, STATUS_NAMES = { ACTIVE: "Active", SLOW: "Slow", QUIET: "Quiet" };
+    var invCols = [["Rank", 6], ["Investor", 28], ["Tier*", 7], ["Fit score* (1-10)", 10], ["Status*", 9], ["Last deal", 10],
+      ["HQ country", 14], ["Stages*", 18], ["Check size*", 18], ["Partner* to contact", 22], ["Partner title", 24], ["Partner profile link", 40],
+      ["Why they fit", 50], ["Backed companies like yours", 28], ["Rounds led* (similar companies)", 12], ["Last 3 deals (month, company, round, link)", 60],
+      ["Outreach steps", 60], ["Email subject", 28], ["Email (4 lines)", 60], ["Warm intro* contacts", 24], ["Firm website", 30], ["Why this score", 50]];
+    function invRows(group) {
+      return p.investors.filter(function (i) { return i.group === group; }).map(function (i) {
+        return [p.investors.indexOf(i) + 1, i.name, i.tier, i.score, STATUS_NAMES[i.status] || i.status, i.last_deal || "", i.hq_country || "",
+          str(i.stages) || (Array.isArray(i.stages) ? i.stages.join(", ") : ""), str(i.check_size), i.partner ? i.partner.name : "",
+          i.partner ? i.partner.title || "" : "", i.partner ? i.partner.link || "" : "", i.why_fit || "", (i.from_companies || []).join(", "),
+          i.led_count || 0, dealText(i), (i.outreach_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"),
+          (i.email || {}).subject || "", ((i.email || {}).lines || []).join("\n"),
+          (i.warm || []).map(function (w) { return w.name + (w.how ? " (" + w.how + ")" : ""); }).join(", "), i.website || "", scoreText(i)];
+      });
+    }
+    var counts = { private_vc: 0, gov_public: 0, other: 0 };
+    p.investors.forEach(function (i) { counts[i.group]++; });
+    var how = [["Brief", [b.company, b.oneliner].filter(Boolean).join(": ")],
+      ["", [b.stage, b.sector, [b.state, b.country].filter(Boolean).join(", "), b.round_size && "raising " + b.round_size,
+        b.investors_from && "investors from " + b.investors_from].filter(Boolean).join(" · ")],
+      ["Researched", (p.generated || "") + (p.run ? " (" + p.run + " run)" : "")],
+      ["Data fingerprint*", p.integrity && p.integrity.sha256 ? p.integrity.sha256 : "not recorded"],
+      ["", ""],
+      { h: ["Sheet", "What it holds"] },
+      ["2 Private VC", counts.private_vc + " private venture capital firms, best fit first. One row per investor: who to contact, their last deals, outreach steps and a ready email."],
+      ["3 Government & Public Funds", counts.gov_public + " government-owned or government-backed funds, same columns."],
+      ["4 Other Investors", counts.other + " corporate venture arms, family offices, angels and accelerators, same columns."],
+      ["5 Government Programs", p.programs.length + " grants, seed funds and schemes: status, deadline, who can apply and how to apply."],
+      ["6 Similar Companies", p.companies.length + " companies like yours that raised recently, and who invested (the source of the investor list)."],
+      ["7 Public Filings", p.filings.length + " official funding filings in your space."],
+      ["8 Other Countries", p.other_countries.length + " other countries worth a look, with their investors and programs."],
+      ["9 Outreach Plan", "Week-by-week plan: who to contact and which applications to send first."],
+      ["10 Sources", (p.sources || []).length + " links behind every fact in this workbook."],
+      ["", ""],
+      ["How to use it", "1. Start on sheet 2 with Tier A, then Tier B. 2. Use the Partner profile link and the Email column to reach out. 3. Check sheet 5 for deadlines. 4. Follow sheet 9 week by week."],
+      ["Filters", "Every list sheet has filters on its header row and the header stays visible while you scroll."],
+      ["Rules", "Every deal, company, program and filing has a source link and a month, or it is left out. No email addresses or phone numbers are collected. This is research, not investment advice; check links before acting."],
+      ["", ""],
+      { h: ["Terms marked *", "Meaning"] }].concat(GLOSSARY.map(function (g) { return [g[1] + "*", g[2]]; }));
+    return [
+      { name: "1 How to read", title: ["VC Radar · " + (b.company || "Investor research"), "How to read this workbook"], notes: true, cols: [["", 32], ["", 100]], rows: how },
+      { name: "2 Private VC", cols: invCols, rows: invRows("private_vc") },
+      { name: "3 Government & Public Funds", cols: invCols, rows: invRows("gov_public") },
+      { name: "4 Other Investors", cols: invCols, rows: invRows("other") },
+      { name: "5 Government Programs", cols: [["Program", 34], ["Status", 10], ["Deadline", 16], ["Government", 24], ["Country / state", 20],
+        ["Kind", 16], ["Amount", 22], ["Stages*", 16], ["Who can apply", 50], ["Stealth OK*", 10], ["Stealth note", 30],
+        ["How to apply", 60], ["Announced / opened", 12], ["Source link", 40], ["Source type", 12], ["Reviewer check*", 30]],
+        rows: p.programs.map(function (g) {
+          return [g.name, g.status, g.deadline || "", g.government || "", [g.state, g.country].filter(Boolean).join(", "), g.kind || "",
+            g.amount || "", str(g.stages), g.eligibility || "", g.stealth_ok ? "Yes" : "No", g.stealth_note || "",
+            (g.apply_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"), g.month || "", g.link || "", g.source_quality || "", reviewText(g)];
+        }) },
+      { name: "6 Similar Companies", cols: [["Company", 26], ["What they do", 50], ["Round", 18], ["Month", 10], ["Amount", 16], ["Country", 14],
+        ["Investors (lead* marked)", 60], ["Source link", 40], ["Reviewer check*", 30]],
+        rows: p.companies.map(function (c) {
+          return [c.name, c.description || "", c.round || "", c.month, c.amount || "", c.country || "",
+            (c.investors || []).map(function (x) { return x.name + (x.role === "lead" ? " (lead)" : ""); }).join(", "), c.link, reviewText(c)];
+        }) },
+      { name: "7 Public Filings", cols: [["Country", 10], ["Company", 26], ["Form*", 24], ["Month", 10], ["Amount", 22], ["Investors named", 60], ["Source link", 40]],
+        rows: p.filings.map(function (f) { return [f.country, f.company, f.form || "", f.month, f.amount || "", (f.investors || []).join(", "), f.link]; }) },
+      { name: "8 Other Countries", cols: [["Country", 18], ["Why", 70], ["Investors there", 50], ["Programs open to foreign startups", 50], ["Source link", 40]],
+        rows: p.other_countries.map(function (o) {
+          var names = {}; p.investors.forEach(function (i) { names[i.key] = i.name; });
+          return [o.country, o.why || "", (o.investor_keys || []).map(function (k) { return names[k]; }).filter(Boolean).join(", "),
+            (o.program_names || []).join(", "), o.why_link || ""];
+        }) },
+      { name: "9 Outreach Plan", cols: [["Week", 8], ["Focus", 34], ["Actions", 100]],
+        rows: p.outreach_plan.map(function (w) { return [w.week, w.title || "", (w.actions || []).map(function (a) { return "• " + a; }).join("\n")]; }) },
+      { name: "10 Sources", cols: [["Title", 60], ["Link", 80], ["Checked", 12]],
+        rows: (p.sources || []).map(function (s) { return [s.title || "", s.link, s.checked === "search" ? "search result" : "page opened"]; }) }
+    ];
+  }
+
+  function toXLSX(p) {
+    var sheets = workbookSheets(p);
+    var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    var R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    var files = [
+      ["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + "</Types>"],
+      ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+      ["docProps/core.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+        "<dc:title>" + xml("VC Radar · " + ((p.brief || {}).company || "")) + "</dc:title><dc:creator>VC Radar</dc:creator></cp:coreProperties>"],
+      ["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ' + NS + " " + R + "><sheets>" +
+        sheets.map(function (s, i) { return '<sheet name="' + xml(sheetName(s.name)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ' + NS + ">" +
+        '<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="16"/><color rgb="FF0E2A21"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF5B6A63"/><name val="Calibri"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF0E2A21"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCE4DF"/></bottom><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>']
+    ];
+    sheets.forEach(function (s, i) { files.push(["xl/worksheets/sheet" + (i + 1) + ".xml", sheetXML(s)]); });
+    return zip(files);
+  }
+
   var CSV_HEAD = ["section", "name", "group", "country", "status", "tier", "score", "month", "amount",
     "partner", "partner_link", "why", "steps", "link"];
   var GROUP_NAMES = { private_vc: "Private VC", gov_public: "Government / public fund", other: "Other" };
@@ -466,11 +775,13 @@ button { font: inherit; cursor: pointer; }
 
   return { parseMonth: parseMonth, monthsSince: monthsSince, normRound: normRound, pyRound: pyRound, words: words,
     isLink: isLink, clean: clean, statusOf: statusOf, scoreInvestor: scoreInvestor, coverageNote: coverageNote,
-    prepare: prepare, toCSV: toCSV, GROUP_NAMES: GROUP_NAMES };
+    prepare: prepare, toCSV: toCSV, GROUP_NAMES: GROUP_NAMES, GLOSSARY: GLOSSARY, GLOSS: GLOSS,
+    workbookSheets: workbookSheets, toXLSX: toXLSX };
 });
 </script>
 <script>/* VC Radar views: HTML strings from RadarCore.prepare() output. Every data string goes through esc();
-   only http(s) links become <a>. Works in the browser (window.RadarUI) and in Node (module.exports). */
+   only http(s) links become <a>. Terms that need explaining carry a * that links to the glossary.
+   Works in the browser (window.RadarUI) and in Node (module.exports). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.RadarUI = factory();
@@ -478,20 +789,32 @@ button { font: inherit; cursor: pointer; }
   "use strict";
 
   var GROUPS = { private_vc: "Private VC", gov_public: "Government / public fund", other: "Other" };
+  var GROUP_TERM = { private_vc: "private_vc", gov_public: "gov_public", other: "other" };
   var STATUS = { ACTIVE: "Active", SLOW: "Slow", QUIET: "Quiet" };
   var FILTERS = [["all", "All"], ["private_vc", "Private VC"], ["gov_public", "Gov / public fund"],
     ["other", "Other"], ["active", "Active only"], ["tier_a", "Tier A"]];
   var FILING_COUNTRY = { IN: "India", US: "United States", CA: "Canada" };
+  var GLOSS = {};
+
+  /* Meanings come from RadarCore.GLOSSARY (one list for dashboard, PDF and workbook). */
+  function setGlossary(list) { GLOSS = {}; (list || []).forEach(function (g) { GLOSS[g[0]] = { term: g[1], text: g[2] }; }); }
+  if (typeof root !== "undefined" && root && root.RadarCore && root.RadarCore.GLOSSARY) setGlossary(root.RadarCore.GLOSSARY);
 
   function esc(v) {
     return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function host(u) { var m = /^https?:\/\/([^\/?#]+)/i.exec(u || ""); return m ? m[1].replace(/^www\./, "") : ""; }
   function link(url, text) {
     var u = String(url || "");
     return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(u)
-      ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(text || u) + "</a>" : esc(text || "");
+      ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" data-host="' + esc(host(u)) + '">' + esc(text || u) + "</a>" : esc(text || "");
+  }
+  /* The * marker: a link to the glossary entry, with the meaning as a tooltip. */
+  function ast(key) {
+    var g = GLOSS[key];
+    return g ? '<a class="ast" href="#g-' + esc(key) + '" title="' + esc(g.term + ": " + g.text) + '" aria-label="What ' + esc(g.term) + ' means">*</a>' : "";
   }
   function monthName(m) {
     var x = /^(\d{4})-(\d{2})/.exec(m || "");
@@ -508,26 +831,39 @@ button { font: inherit; cursor: pointer; }
     var t = ordered ? "ol" : "ul";
     return "<" + t + ">" + items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</" + t + ">";
   }
+  function agg(x) {
+    var out = x && x.source_quality === "aggregator" ? ' <span class="src-agg" title="Source is a data aggregator; confirm on a news or official page">aggregator source' + ast("aggregator") + "</span>" : "";
+    if (x && x.review === "unconfirmed") out += ' <span class="src-agg" title="' + esc(x.review_note || "") + '">not re-confirmed' + ast("review") + "</span>";
+    else if (x && x.review === "partly") out += ' <span class="src-agg" title="' + esc(x.review_note || "") + '">detail differs: ' + esc(x.review_note || "") + ast("review") + "</span>";
+    return out;
+  }
+  function pill(text, cls) { return '<span class="pill ' + esc(cls || "") + '">' + esc(text) + "</span>"; }
 
   function header(p) {
     var b = p.brief || {};
-    var bits = [b.stage, b.sector, [b.state, b.country].filter(Boolean).join(", "), b.round_size && "raising " + b.round_size];
-    return '<div class="head-text"><h1>' + esc(b.company || "Your startup") + '</h1><p>' + esc(b.oneliner || "") +
-      '</p><p class="muted">' + esc(bits.filter(Boolean).join(" · ")) + " · researched " + esc(p.generated || "") + "</p></div>";
+    var chips = [b.stage, b.sector, [b.state, b.country].filter(Boolean).join(", "), b.round_size && "Raising " + b.round_size,
+      b.lead, b.investors_from && "Investors from " + b.investors_from].filter(Boolean);
+    return '<div class="head-text"><p class="eyebrow">Investor research · ' + esc(p.generated || "") + "</p><h1>" + esc(b.company || "Your startup") +
+      "</h1><p class=\"lede\">" + esc(b.oneliner || "") + '</p><p class="chips">' + chips.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") +
+      "</p>" + (b.traction ? '<p class="muted">Traction: ' + esc(b.traction) + "</p>" : "") + "</div>";
   }
 
   function tiles(p) {
     var s = p.summary;
-    return '<div class="tiles">' + [[s.investors, "investors"], [s.active, "active now"], [s.gov_public, "gov / public funds"],
-      [s.programs_open, "gov programs open"], [s.companies, "similar companies"]].map(function (t) {
-      return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + "</span></div>";
+    return '<div class="tiles">' + [[s.investors, "investors", ""], [s.active, "active now", ast("status")],
+      [s.gov_public, "gov / public funds", ast("gov_public")], [s.programs_open, "gov programs open", ""],
+      [s.companies, "similar companies", ""]].map(function (t) {
+      return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + t[2] + "</span></div>";
     }).join("") + "</div>";
   }
 
-  function filters(active) {
+  function filters(active, items) {
+    var counts = {};
+    if (items) FILTERS.forEach(function (f) { counts[f[0]] = filterInvestors(items, f[0]).length; });
     return '<div class="filters" role="toolbar" aria-label="Filter investors">' + FILTERS.map(function (f) {
+      var term = f[0] === "tier_a" ? ast("tier") : f[0] === "active" ? ast("status") : GROUP_TERM[f[0]] ? ast(GROUP_TERM[f[0]]) : "";
       return '<button type="button" data-filter="' + f[0] + '" aria-pressed="' + (f[0] === active) + '"' +
-        (f[0] === active ? ' class="on"' : "") + ">" + f[1] + "</button>";
+        (f[0] === active ? ' class="on"' : "") + ">" + f[1] + (items ? ' <small>' + counts[f[0]] + "</small>" : "") + "</button>" + term;
     }).join("") + "</div>";
   }
 
@@ -540,28 +876,45 @@ button { font: inherit; cursor: pointer; }
     });
   }
 
+  /* Free-text search over name, partner, HQ, companies backed and deals. */
+  function searchInvestors(items, q) {
+    q = String(q || "").trim().toLowerCase();
+    if (!q) return items || [];
+    return (items || []).filter(function (i) {
+      var hay = [i.name, i.partner && i.partner.name, i.hq_country, (i.from_companies || []).join(" "),
+        (i.deals || []).map(function (d) { return d.company + " " + (d.sector || ""); }).join(" ")].join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
   function investorList(items, selectedKey, emptyText) {
     if (!items || !items.length) return '<div class="empty">' + esc(emptyText || emptyState()) + "</div>";
     return '<ul class="inv-list">' + items.map(function (i) {
       return '<li><button type="button" data-key="' + esc(i.key) + '" class="row' + (i.key === selectedKey ? " on" : "") +
-        '"><span class="tier t-' + esc(i.tier) + '">' + esc(i.tier) + '</span><span class="nm"><b>' + esc(i.name) +
-        "</b><small>" + esc(GROUPS[i.group]) + (i.partner ? " · " + esc(i.partner.name) : "") + '</small></span><span class="st s-' +
+        '"><span class="tier t-' + esc(i.tier) + '" title="Tier ' + esc(i.tier) + '">' + esc(i.tier) + '</span><span class="nm"><b>' + esc(i.name) +
+        "</b><small>" + esc(GROUPS[i.group]) + (i.partner ? " · " + esc(i.partner.name) : "") + (i.hq_country ? " · " + esc(i.hq_country) : "") +
+        '</small></span><span class="sc" title="Fit score">' + esc(i.score) + '<small>/10</small></span><span class="st s-' +
         esc(i.status) + '">' + esc(STATUS[i.status]) + "<small>" + esc(ago(i)) + "</small></span></button></li>";
     }).join("") + "</ul>";
   }
 
   function deals(i) {
     if (!i.deals.length) return '<p class="muted">No dated deal with a source link.</p>';
-    return "<ul>" + i.deals.map(function (d) {
-      return "<li>" + esc(monthName(d.month)) + ": " + link(d.link, d.company) + (d.round ? ", " + esc(d.round) : "") +
-        (d.role === "lead" ? " (led)" : "") + "</li>";
+    return '<ul class="deals">' + i.deals.map(function (d) {
+      return '<li><span class="when">' + esc(monthName(d.month)) + "</span> " + link(d.link, d.company) + agg(d) + (d.round ? ", " + esc(d.round) : "") +
+        (d.role === "lead" ? " " + pill("led", "led") : "") + "</li>";
     }).join("") + "</ul>";
   }
 
+  function scoreBar(r) {
+    var pct = r.max ? Math.round(100 * r.points / r.max) : 0;
+    return '<span class="bar"><span style="width:' + pct + '%"></span></span>';
+  }
   function reasons(i) {
-    return '<table class="reasons">' + (i.reasons || []).map(function (r) {
-      return "<tr><td>" + esc(r.label) + "</td><td>" + r.points + "/" + r.max + '</td><td class="muted">' + esc(r.why) + "</td></tr>";
-    }).join("") + "</table>";
+    return '<table class="reasons"><thead><tr><th>What counts</th><th>Points</th><th></th><th>Why</th></tr></thead><tbody>' + (i.reasons || []).map(function (r) {
+      return "<tr><td>" + esc(r.label) + (r.label === "Can lead" ? ast("lead") : r.label === "Warm path" ? ast("warm") : r.label.indexOf("Stage") === 0 ? ast("stage") : "") +
+        '</td><td class="num">' + r.points + "/" + r.max + "</td><td>" + scoreBar(r) + '</td><td class="muted">' + esc(r.why) + "</td></tr>";
+    }).join("") + "</tbody></table>";
   }
 
   function email(i, withCopy) {
@@ -569,25 +922,29 @@ button { font: inherit; cursor: pointer; }
     if (!lines.length) return "";
     var text = (i.email.subject ? "Subject: " + i.email.subject + "\n\n" : "") +
       (i.partner ? "Hi " + String(i.partner.name).split(" ")[0] + ",\n\n" : "") + lines.join("\n");
-    return '<div class="email"><pre>' + esc(text) + "</pre>" +
-      (withCopy ? '<button type="button" data-copy="' + esc(text) + '">Copy email</button>' : "") + "</div>";
+    return '<div class="email"><div class="email-h"><b>Ready email</b>' +
+      (withCopy ? '<button type="button" data-copy="' + esc(text) + '">Copy email</button>' : "") + "</div><pre>" + esc(text) + "</pre></div>";
   }
 
   function investorBody(i, withCopy) {
     var pa = i.partner;
-    return '<p class="meta">' + esc(GROUPS[i.group]) + " · " + esc(STATUS[i.status]) + " (" + esc(ago(i)) + ") · Fit <b>" + i.score +
-      " / 10</b> · Tier " + esc(i.tier) + (i.hq_country ? " · " + esc(i.hq_country) : "") + "</p>" +
-      (i.why_fit ? "<p>" + esc(i.why_fit) + "</p>" : "") +
-      "<h4>Who to contact</h4>" + (pa ? "<p>" + link(pa.link, pa.name) + (pa.title ? ", " + esc(pa.title) : "") +
+    return '<p class="meta">' + pill(GROUPS[i.group], "g") + ast(GROUP_TERM[i.group]) + " " + pill(STATUS[i.status] + " · " + ago(i), "s-" + i.status) + ast("status") +
+      ' <span class="fit">Fit <b>' + esc(i.score) + " / 10</b>" + ast("fit") + "</span> · Tier <b>" + esc(i.tier) + "</b>" + ast("tier") +
+      (i.hq_country ? " · " + esc(i.hq_country) : "") + "</p>" +
+      (i.why_fit ? '<p class="why">' + esc(i.why_fit) + "</p>" : "") +
+      '<div class="facts">' + (i.stages ? "<span><b>Stages" + ast("stage") + "</b> " + esc([].concat(i.stages).join(", ")) + "</span>" : "") +
+      (i.check_size ? "<span><b>Check size" + ast("check") + "</b> " + esc(i.check_size) + "</span>" : "") +
+      ((i.from_companies || []).length ? "<span><b>Backed companies like yours</b> " + esc(i.from_companies.join(", ")) + "</span>" : "") + "</div>" +
+      "<h4>Partner" + ast("partner") + " to contact</h4>" + (pa ? "<p>" + link(pa.link, pa.name) + (pa.title ? ", " + esc(pa.title) : "") +
         (pa.why ? '<br><span class="muted">' + esc(pa.why) + "</span>" : "") + "</p>" : '<p class="muted">Partner not found yet. Use the firm\'s team page.</p>') +
-      (i.website ? "<p>Firm: " + link(i.website, i.website) + "</p>" : "") +
-      ((i.warm || []).length ? "<h4>Who can introduce you</h4><ul>" + i.warm.map(function (w) {
+      (i.website ? "<p>Firm: " + link(i.website, host(i.website) || i.website) + "</p>" : "") +
+      ((i.warm || []).length ? "<h4>Who can introduce you" + ast("warm") + "</h4><ul>" + i.warm.map(function (w) {
         return "<li>" + esc(w.name) + (w.how ? ' <span class="muted">' + esc(w.how) + "</span>" : "") + "</li>";
       }).join("") + "</ul>" : "") +
       "<h4>Last deals</h4>" + deals(i) +
       "<h4>Outreach steps</h4>" + (list(i.outreach_steps, true) || '<p class="muted">No steps.</p>') +
       email(i, withCopy) +
-      "<h4>Why this score</h4>" + reasons(i);
+      "<h4>Why this score" + ast("fit") + "</h4>" + reasons(i);
   }
 
   function panel(i) {
@@ -595,11 +952,23 @@ button { font: inherit; cursor: pointer; }
     return '<article class="panel"><h3>' + esc(i.name) + "</h3>" + investorBody(i, true) + "</article>";
   }
 
+  /* "Start here": the three investors to contact first, as cards. */
+  function top3(p) {
+    var top = p.investors.filter(function (i) { return i.tier !== "Cut"; }).slice(0, 3);
+    if (!top.length) return "";
+    return '<div class="top3">' + top.map(function (i, n) {
+      return '<button type="button" class="card3" data-key="' + esc(i.key) + '"><span class="rank">' + (n + 1) + '</span><span class="c3-b"><b>' + esc(i.name) +
+        "</b><small>" + esc(GROUPS[i.group]) + " · Fit " + esc(i.score) + "/10 · Tier " + esc(i.tier) + " · " + esc(STATUS[i.status]) + "</small><span>" +
+        esc(i.why_fit || "") + "</span>" + (i.partner ? '<span class="who">Contact: ' + esc(i.partner.name) + "</span>" : "") + "</span></button>";
+    }).join("") + "</div>";
+  }
+
   function programs(p) {
     if (!p.programs.length) return '<p class="muted">' + esc(p.coverage || "No government programs found.") + "</p>";
     return p.programs.map(function (g) {
-      return '<div class="card"><h4>' + link(g.link, g.name) + (g.stealth_ok ? ' <span class="badge">Stealth OK</span>' : "") +
-        '</h4><p class="muted">' + esc([g.government, [g.state, g.country].filter(Boolean).join(", "), g.status,
+      return '<div class="card"><h4>' + link(g.link, g.name) + " " + pill(g.status, "p-" + g.status) +
+        (g.stealth_ok ? ' <span class="badge">Stealth OK</span>' + ast("stealth") : "") + agg(g) +
+        '</h4><p class="muted">' + esc([g.government, [g.state, g.country].filter(Boolean).join(", "),
           g.deadline && "deadline " + g.deadline].filter(Boolean).join(" · ")) + "</p><p>" +
         esc([g.kind, g.amount, g.stages].filter(Boolean).join(" · ")) + "</p>" +
         (g.eligibility ? "<p><b>Who can apply:</b> " + esc(g.eligibility) + "</p>" : "") +
@@ -610,17 +979,17 @@ button { font: inherit; cursor: pointer; }
 
   function companies(p) {
     if (!p.companies.length) return '<p class="muted">No similar companies with a dated, sourced round were found.</p>';
-    return "<ul>" + p.companies.map(function (c) {
-      return "<li>" + link(c.link, c.name) + " · " + esc([c.round, monthName(c.month), c.amount, c.country].filter(Boolean).join(", ")) +
+    return '<ul class="clist">' + p.companies.map(function (c) {
+      return "<li>" + link(c.link, c.name) + agg(c) + " · " + esc([c.round, monthName(c.month), c.amount, c.country].filter(Boolean).join(", ")) +
         (c.description ? '<br><span class="muted">' + esc(c.description) + "</span>" : "") + "<br>Investors: " +
-        esc((c.investors || []).map(function (x) { return x.name + (x.role === "lead" ? " (lead)" : ""); }).join(", ") || "not public") + "</li>";
+        esc((c.investors || []).map(function (x) { return x.name + (x.role === "lead" ? " (lead)" : ""); }).join(", ") || "not public") + ast("lead") + "</li>";
     }).join("") + "</ul>";
   }
 
   function filings(p) {
     var note = p.coverage ? '<p class="muted">' + esc(p.coverage) + "</p>" : "";
     if (!p.filings.length) return note || '<p class="muted">No public filings found.</p>';
-    return note + "<ul>" + p.filings.map(function (f) {
+    return note + '<p class="muted">Official funding filings' + ast("filing") + " in your space.</p><ul class=\"clist\">" + p.filings.map(function (f) {
       return "<li>" + esc(FILING_COUNTRY[f.country] || f.country) + " · " + link(f.link, f.company) + " · " +
         esc([f.form, monthName(f.month), f.amount].filter(Boolean).join(", ")) +
         ((f.investors || []).length ? "<br>Investors named: " + esc(f.investors.join(", ")) : "") + "</li>";
@@ -641,17 +1010,48 @@ button { font: inherit; cursor: pointer; }
 
   function plan(p) {
     if (!p.outreach_plan.length) return '<p class="muted">No plan.</p>';
-    return p.outreach_plan.map(function (w) {
-      return "<h4>Week " + esc(w.week) + ": " + esc(w.title) + "</h4>" + list(w.actions, false);
-    }).join("");
+    return '<div class="weeks">' + p.outreach_plan.map(function (w) {
+      return '<div class="week"><h4>Week ' + esc(w.week) + ": " + esc(w.title) + "</h4>" + list(w.actions, false) + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function glossary() {
+    var keys = Object.keys(GLOSS);
+    if (!keys.length) return "";
+    return '<dl class="gloss">' + keys.map(function (k) {
+      return '<div id="g-' + esc(k) + '"><dt>' + esc(GLOSS[k].term) + "*</dt><dd>" + esc(GLOSS[k].text) + "</dd></div>";
+    }).join("") + "</dl>";
+  }
+
+  function sourcesList(p) {
+    return (p.sources || []).length ? '<ol class="srcs">' + p.sources.map(function (s) {
+      return "<li>" + link(s.link, s.title || s.link) + (s.checked === "search" ? ' <span class="muted">(search result)</span>' : "") + "</li>";
+    }).join("") + "</ol>" : '<p class="muted">None.</p>';
+  }
+
+  var SECTIONS = [["programs", "Government programs"], ["companies", "Similar companies and their investors"], ["filings", "Public filings"],
+    ["countries", "Also worth a look: other countries"], ["plan", "Week-by-week outreach plan"], ["glossary", "Glossary: terms marked *"],
+    ["sources", "Sources"]];
+
+  function nav() {
+    return '<nav class="secnav" aria-label="Sections"><a href="#investors">Investors</a>' + SECTIONS.map(function (s) {
+      return '<a href="#' + s[0] + '">' + esc(s[1].split(":")[0].replace(" and their investors", "")) + "</a>";
+    }).join("") + "</nav>";
   }
 
   function sections(p) {
-    var parts = [["Government programs", programs(p)], ["Similar companies and their investors", companies(p)],
-      ["Public filings", filings(p)], ["Also worth a look: other countries", others(p)], ["Week-by-week outreach plan", plan(p)]];
-    return (p.coverage ? '<p class="note">' + esc(p.coverage) + "</p>" : "") + parts.map(function (x) {
-      return '<details class="sec"><summary>' + esc(x[0]) + "</summary>" + x[1] + "</details>";
+    var body = { programs: programs(p), companies: companies(p), filings: filings(p), countries: others(p), plan: plan(p),
+      glossary: glossary(), sources: sourcesList(p) };
+    return (p.coverage ? '<p class="note">' + esc(p.coverage) + "</p>" : "") + SECTIONS.map(function (x, n) {
+      return '<details class="sec" id="' + x[0] + '"' + (n < 2 || x[0] === "plan" ? " open" : "") + "><summary>" + esc(x[1]) + "</summary>" + body[x[0]] + "</details>";
     }).join("");
+  }
+
+  function footer(p) {
+    var f = p.integrity && p.integrity.sha256;
+    return '<footer class="foot"><p>Every deal, company, program and filing links to its source and has a month; items without both are left out. ' +
+      "No email addresses or phone numbers are collected. Research, not investment advice.</p>" +
+      (f ? '<p class="muted">Data fingerprint' + ast("fingerprint") + ': <code title="' + esc(f) + '">' + esc(f.slice(0, 16)) + "…</code> · check with <code>render.py --verify</code></p>" : "") + "</footer>";
   }
 
   function printInvestors(items) {
@@ -659,11 +1059,19 @@ button { font: inherit; cursor: pointer; }
     return items.map(function (i) { return '<div class="pinv"><h3>' + esc(i.name) + "</h3>" + investorBody(i, false) + "</div>"; }).join("");
   }
 
+  function glanceTable(items) {
+    return '<table class="glance"><thead><tr><th>#</th><th>Investor</th><th>Type</th><th>Tier*</th><th>Fit*</th><th>Status*</th><th>Partner* to contact</th></tr></thead><tbody>' +
+      items.map(function (i, n) {
+        return "<tr><td>" + (n + 1) + "</td><td><b>" + esc(i.name) + "</b></td><td>" + esc(GROUPS[i.group]) + "</td><td>" + esc(i.tier) + "</td><td>" + esc(i.score) +
+          "</td><td>" + esc(STATUS[i.status]) + "</td><td>" + esc(i.partner ? i.partner.name : "-") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
   function printReport(p) {
     var top = p.investors.filter(function (i) { return i.tier !== "Cut"; }).slice(0, 10);
-    var start = top.length ? "<ol>" + top.map(function (i) {
+    var start = top.length ? "<h3>Contact first</h3><ol>" + top.map(function (i) {
       return "<li><b>" + esc(i.name) + "</b> (" + esc(i.tier) + ", " + esc(STATUS[i.status]) + ") — " + esc(i.outreach_steps[0] || "") + "</li>";
-    }).join("") + "</ol>" : "<p>" + esc(p.investors.length
+    }).join("") + "</ol><h3>All investors at a glance</h3>" + glanceTable(p.investors) : "<p>" + esc(p.investors.length
       ? "No active investors: every investor found has no deal in the last 24 months. See sections 2 and 3."
       : emptyState()) + "</p>";
     var secs = [
@@ -675,21 +1083,21 @@ button { font: inherit; cursor: pointer; }
       ["6. Public filings", filings(p)],
       ["7. Also worth a look", others(p)],
       ["8. Outreach plan", plan(p)],
-      ["9. Sources", (p.sources || []).length ? "<ul>" + p.sources.map(function (s) {
-        return "<li>" + link(s.link, s.title || s.link) + (s.checked === "search" ? ' <span class="muted">(search result)</span>' : "") + "</li>";
-      }).join("") + "</ul>" : '<p class="muted">None.</p>']
+      ["9. Sources", '<div class="psrc">' + sourcesList(p) + "</div>"],
+      ["10. Glossary: terms marked *", glossary()]
     ];
     return '<div class="report">' + header(p) + tiles(p) + secs.map(function (s) {
       return '<section class="psec"><h2>' + s[0] + "</h2>" + s[1] + "</section>";
-    }).join("") + "</div>";
+    }).join("") + footer(p) + "</div>";
   }
 
   function emptyState() {
     return "No investors were found for this brief. Try broader sector words, a nearby stage, or \"investors from: anywhere\", then run VC Radar again.";
   }
 
-  return { esc: esc, header: header, tiles: tiles, filters: filters, filterInvestors: filterInvestors,
-    investorList: investorList, panel: panel, sections: sections, printReport: printReport, emptyState: emptyState };
+  return { esc: esc, header: header, tiles: tiles, filters: filters, filterInvestors: filterInvestors, searchInvestors: searchInvestors,
+    investorList: investorList, panel: panel, top3: top3, nav: nav, sections: sections, footer: footer, glossary: glossary,
+    printReport: printReport, emptyState: emptyState, setGlossary: setGlossary };
 });
 </script>
 <script>
@@ -704,6 +1112,7 @@ button { font: inherit; cursor: pointer; }
   }
   var p;
   try {
+    if (RadarUI.setGlossary) RadarUI.setGlossary(RadarCore.GLOSSARY);
     p = RadarCore.prepare(raw, raw.generated || new Date().toISOString().slice(0, 10));
     RadarUI.printReport(p); RadarUI.sections(p);
   } catch (err) {
@@ -711,14 +1120,14 @@ button { font: inherit; cursor: pointer; }
       RadarUI.esc(err && err.message) + '). Ask Claude to rewrite vc-radar-data.json following data-schema.md.</p></div>';
     return;
   }
-  var state = { filter: "all", selected: p.investors.length ? p.investors[0].key : null };
+  var state = { filter: "all", q: "", selected: p.investors.length ? p.investors[0].key : null };
 
   function toast(t) { var el = $("toast"); el.textContent = t; el.className = "toast show"; setTimeout(function () { el.className = "toast"; }, 1800); }
 
   function draw() {
-    var items = RadarUI.filterInvestors(p.investors, state.filter);
+    var items = RadarUI.searchInvestors(RadarUI.filterInvestors(p.investors, state.filter), state.q);
     if (!items.some(function (i) { return i.key === state.selected; })) state.selected = items.length ? items[0].key : null;
-    $("filters").innerHTML = RadarUI.filters(state.filter);
+    $("filters").innerHTML = RadarUI.filters(state.filter, p.investors);
     $("list").innerHTML = RadarUI.investorList(items, state.selected,
       p.investors.length ? "No investors match this filter. Choose All to see every investor." : "");
     var sel = p.investors.filter(function (i) { return i.key === state.selected; })[0];
@@ -729,6 +1138,13 @@ button { font: inherit; cursor: pointer; }
   $("tiles").innerHTML = RadarUI.tiles(p);
   $("note").innerHTML = p.coverage ? '<p class="note">' + RadarUI.esc(p.coverage) + "</p>" : "";
   $("sections").innerHTML = RadarUI.sections(p);
+  $("top3").innerHTML = RadarUI.top3(p) || '<p class="muted">No investors to suggest yet.</p>';
+  $("nav").innerHTML = RadarUI.nav().replace(/^<nav[^>]*>|<\/nav>$/g, "");
+  $("foot").innerHTML = RadarUI.footer(p);
+  $("legend").innerHTML = "Ranked best fit first. Letter = tier" + '<a class="ast" href="#g-tier" title="A = contact first, B = good fit, C = weaker fit, Cut = no deal in 24 months">*</a>' +
+    " · number = fit score out of 10" + '<a class="ast" href="#g-fit" title="How the fit score is built">*</a>' + " · right = activity" +
+    '<a class="ast" href="#g-status" title="Active: deal in 12 months; Slow: 12-24; Quiet: older or none">*</a>' + ". Click an investor to open their memo.";
+  $("search").addEventListener("input", function (e) { state.q = e.target.value; draw(); });
   $("print-root").innerHTML = RadarUI.printReport(p);
   document.title = "VC Radar · " + (p.brief.company || "dashboard");
   draw();
@@ -738,8 +1154,10 @@ button { font: inherit; cursor: pointer; }
     if (!t) return;
     if (t.dataset.filter) { state.filter = t.dataset.filter; draw(); }
     else if (t.dataset.key) {
+      if (t.classList.contains("card3")) { state.filter = "all"; state.q = ""; $("search").value = ""; }
       state.selected = t.dataset.key; draw();
-      if (window.matchMedia("(max-width: 860px)").matches) $("panel").scrollIntoView({ behavior: "smooth" });
+      if (t.classList.contains("card3")) $("investors").scrollIntoView({ behavior: "smooth" });
+      else if (window.matchMedia("(max-width: 860px)").matches) $("panel").scrollIntoView({ behavior: "smooth" });
     } else if (t.hasAttribute("data-copy")) {
       var text = t.getAttribute("data-copy");
       var done = function () { toast("Email copied"); };
@@ -752,15 +1170,63 @@ button { font: inherit; cursor: pointer; }
     try { document.execCommand("copy"); } catch (e) { /* nothing more to try */ }
     ta.remove();
   }
-  $("csv").onclick = function () {
-    var name = "vc-radar-" + String(p.brief.company || "startup").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
-      "-" + (raw.generated || "") + ".csv";
-    var blob = new Blob([RadarCore.toCSV(p)], { type: "text/csv;charset=utf-8" });
+  /* In claude.ai the page runs in a sandbox where plain downloads and window.print() are ignored. When the page
+     declares the `downloads` capability, save files through it; otherwise fall back (standalone file: normal
+     download and print; sandbox without the capability: copy the CSV to the clipboard). */
+  var framed = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  var dl = null;
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      window.claude.use("downloads").then(function (ns) { dl = ns || null; }, function () { dl = null; });
+    }
+  } catch (e) { dl = null; }
+  var slugName = "vc-radar-" + String(p.brief.company || "startup").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
+    "-" + (raw.generated || "");
+  function plainDownload(name, text, type) {
+    var blob = text instanceof Blob ? text : new Blob([text], { type: type });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function copyText(text, msg) {
+    var done = function () { toast(msg); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function saveFile(name, text, type, onBlocked) {
+    if (dl) {
+      dl.save({ filename: name, data: text }).then(function () { toast("Saved " + name); }, function (err) {
+        var code = err && err.code;
+        if (code === "declined") return;
+        if (code === "rate_limited") { toast("A save is already open. Try again in a moment."); return; }
+        onBlocked();
+      });
+    } else if (framed) onBlocked();
+    else plainDownload(name, text, type);
+  }
+  $("csv").onclick = function () {
+    var text = RadarCore.toCSV(p);
+    saveFile(slugName + ".csv", text, "text/csv;charset=utf-8", function () {
+      copyText(text, "Downloads are blocked here: CSV copied. Paste it into Excel or Google Sheets.");
+    });
   };
-  $("print").onclick = function () { window.print(); };
+  $("xlsx").onclick = function () {
+    var bytes;
+    try { bytes = RadarCore.toXLSX(p); } catch (e) { toast("The Excel file could not be built: " + (e && e.message)); return; }
+    var blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    saveFile(slugName + ".xlsx", blob, blob.type, function () {
+      toast("Downloads are blocked here. Use the CSV button, or open the dashboard file in your browser to get the Excel file.");
+    });
+  };
+  $("print").onclick = function () {
+    if (!framed) { window.print(); return; }
+    var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    saveFile(slugName + ".html", html, "text/html;charset=utf-8", function () {
+      try { window.print(); } catch (e) { /* ignored by the sandbox */ }
+      toast("Printing is blocked here. Open the dashboard file in your browser to print or save as PDF.");
+    });
+    if (dl) toast("Saving the report: open it in your browser, then Print / Save as PDF.");
+  };
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 {
   "name": "vc-radar",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Find the investors for your startup: private VC firms and government or public-sector funds that backed companies like yours recently, government programs, public filings and step-by-step outreach, in one dashboard you can download as CSV or print as PDF.",
   "author": { "name": "VC Radar" },
   "homepage": "https://github.com/sh-maker/vc-radar-plugin",

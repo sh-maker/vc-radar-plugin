@@ -1,0 +1,251 @@
+{
+ "version": 1,
+ "generated": "2026-12-08",
+ "run": "standard",
+ "brief": {
+  "company": "Clinicly (sample)",
+  "oneliner": "AI scribe and EMR for small clinics",
+  "sector": "Healthcare",
+  "stage": "Pre-seed",
+  "country": "India",
+  "state": "Maharashtra",
+  "round_size": "USD 1M",
+  "investors_from": "India, United States",
+  "lead": "Need a lead",
+  "traction": "5 clinics (sample)",
+  "check_size": ""
+ },
+ "companies": [
+  {
+   "name": "ScribeCo (sample)",
+   "description": "AI medical scribe for clinics",
+   "round": "Pre-seed",
+   "month": "2026-05",
+   "amount": "USD 1.2M",
+   "country": "India",
+   "link": "https://news.example.com/scribeco",
+   "investors": [
+    {
+     "name": "Alpha Ventures",
+     "role": "lead"
+    },
+    {
+     "name": "Beta Capital",
+     "role": "participant"
+    }
+   ]
+  },
+  {
+   "name": "ClinicOS (sample)",
+   "description": "EMR for clinics",
+   "round": "Seed",
+   "month": "2026-02",
+   "amount": "USD 2M",
+   "country": "India",
+   "link": "https://news.example.com/clinicos",
+   "investors": [
+    {
+     "name": "Alpha Ventures (AV)",
+     "role": "lead"
+    },
+    {
+     "name": "Gamma Angels",
+     "role": "participant"
+    }
+   ]
+  }
+ ],
+ "investors": [
+  {
+   "name": "Alpha Ventures",
+   "group": "private_vc",
+   "hq_country": "India",
+   "deals": [
+    {
+     "company": "ScribeCo (sample)",
+     "description": "AI scribe for clinics",
+     "sector": "Healthcare",
+     "round": "Pre-seed",
+     "month": "2026-05",
+     "role": "lead",
+     "country": "India",
+     "link": "https://news.example.com/scribeco",
+     "checked": "opened",
+     "source_quality": "news"
+    },
+    {
+     "company": "LabNow (sample)",
+     "description": "lab management software for clinics",
+     "sector": "Healthcare",
+     "round": "Pre-seed",
+     "month": "2026-01",
+     "role": "lead",
+     "country": "India",
+     "link": "https://tracxn.com/labnow",
+     "checked": "opened",
+     "source_quality": "aggregator"
+    }
+   ],
+   "partner": {
+    "name": "Asha Rao (sample)",
+    "title": "Partner",
+    "link": "https://alpha.example.com/team"
+   },
+   "outreach_steps": [
+    "1",
+    "2",
+    "3"
+   ],
+   "email": {
+    "subject": "Clinic AI, pre-seed",
+    "lines": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ]
+   },
+   "from_companies": [
+    "ScribeCo (sample)",
+    "ClinicOS (sample)"
+   ],
+   "led_count": 2,
+   "warm": [],
+   "key": "alpha-ventures"
+  },
+  {
+   "name": "Beta Capital",
+   "group": "other",
+   "deals": [
+    {
+     "company": "PayCo",
+     "description": "AI payments",
+     "sector": "Fintech",
+     "round": "Series A",
+     "month": "2026-03",
+     "role": "participant",
+     "link": "https://news.example.com/payco",
+     "checked": "opened",
+     "source_quality": "news"
+    }
+   ],
+   "partner": null,
+   "from_companies": [
+    "ScribeCo (sample)"
+   ],
+   "led_count": 0,
+   "warm": [],
+   "key": "beta-capital"
+  },
+  {
+   "name": "Delta Health Fund",
+   "group": "private_vc",
+   "hq_country": "United States",
+   "deals": [
+    {
+     "company": "NoteAI (sample)",
+     "description": "AI notes for doctors",
+     "round": "Pre-seed (lead)",
+     "month": "2026-04",
+     "link": "https://news.example.com/noteai",
+     "role": "unknown",
+     "checked": "opened",
+     "source_quality": "news"
+    }
+   ],
+   "partner": null,
+   "from_companies": [],
+   "led_count": 0,
+   "warm": [],
+   "key": "delta-health-fund"
+  }
+ ],
+ "programs": [
+  {
+   "name": "State Seed Grant (sample)",
+   "country": "India",
+   "state": "Maharashtra",
+   "status": "open",
+   "deadline": "2027-03-31",
+   "month": "2026-10",
+   "apply_steps": [
+    "Check eligibility",
+    "Apply"
+   ],
+   "link": "https://msins.in/seed",
+   "stealth_ok": false,
+   "checked": "opened",
+   "source_quality": "official"
+  },
+  {
+   "name": "Old Scheme (sample)",
+   "country": "India",
+   "status": "closed",
+   "month": "2026-01",
+   "link": "https://www.startupindia.gov.in/old",
+   "stealth_ok": false,
+   "checked": "opened",
+   "source_quality": "official"
+  }
+ ],
+ "filings": [],
+ "other_countries": [
+  {
+   "country": "United States",
+   "why": "Most digital health rounds (sample)",
+   "why_link": "https://report.example.com/h1",
+   "investor_keys": [
+    "delta-health-fund"
+   ],
+   "program_names": []
+  }
+ ],
+ "outreach_plan": [],
+ "sources": [
+  {
+   "title": "ScribeCo (sample)",
+   "link": "https://news.example.com/scribeco",
+   "checked": "opened"
+  },
+  {
+   "title": "ClinicOS (sample)",
+   "link": "https://news.example.com/clinicos",
+   "checked": "opened"
+  },
+  {
+   "title": "State Seed Grant (sample)",
+   "link": "https://msins.in/seed",
+   "checked": "opened"
+  },
+  {
+   "title": "Old Scheme (sample)",
+   "link": "https://www.startupindia.gov.in/old",
+   "checked": "opened"
+  },
+  {
+   "title": "United States",
+   "link": "https://report.example.com/h1",
+   "checked": "opened"
+  },
+  {
+   "title": "LabNow (sample) - Alpha Ventures",
+   "link": "https://tracxn.com/labnow",
+   "checked": "opened"
+  },
+  {
+   "title": "Asha Rao (sample) - Alpha Ventures",
+   "link": "https://alpha.example.com/team",
+   "checked": "opened"
+  },
+  {
+   "title": "PayCo - Beta Capital",
+   "link": "https://news.example.com/payco",
+   "checked": "opened"
+  },
+  {
+   "title": "NoteAI (sample) - Delta Health Fund",
+   "link": "https://news.example.com/noteai",
+   "checked": "opened"
+  }
+ ]
+}

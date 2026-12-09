@@ -1,0 +1,24 @@
+{
+ "programs": [
+  {
+   "name": "State Seed Grant (sample)",
+   "country": "India",
+   "state": "Maharashtra",
+   "status": "Open until March (rolling)",
+   "deadline": "2027-03-31",
+   "month": "2026-10",
+   "link": "https://msins.in/seed",
+   "apply_steps": [
+    "Check eligibility",
+    "Apply"
+   ]
+  },
+  {
+   "name": "Old Scheme (sample)",
+   "country": "India",
+   "status": "closed on 2026-05-31",
+   "month": "2026-01",
+   "link": "https://www.startupindia.gov.in/old"
+  }
+ ]
+}

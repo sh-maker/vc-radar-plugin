@@ -1,0 +1,29 @@
+# Python and Node caches
+__pycache__/
+*.py[cod]
+node_modules/
+
+# VC Radar run outputs (founders' research data: never commit)
+vc-radar-work/
+vc-radar-data.json
+vc-radar-*.html
+vc-radar-*.csv
+vc-radar-*.xlsx
+vc-radar-*.pdf
+out/
+
+# Secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

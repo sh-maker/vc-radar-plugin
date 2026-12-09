@@ -1,0 +1,66 @@
+{
+ "investors": [
+  {
+   "name": "Alpha Ventures",
+   "group": "private_vc",
+   "hq_country": "India",
+   "deals": [
+    {
+     "company": "ScribeCo (sample)",
+     "description": "AI scribe for clinics",
+     "sector": "Healthcare",
+     "round": "Pre-seed",
+     "month": "2026-05",
+     "role": "lead",
+     "country": "India",
+     "link": "https://news.example.com/scribeco"
+    },
+    {
+     "company": "LabNow (sample)",
+     "description": "lab management software for clinics",
+     "sector": "Healthcare",
+     "round": "Pre-seed",
+     "month": "2026-01",
+     "role": "lead",
+     "country": "India",
+     "link": "https://tracxn.com/labnow"
+    }
+   ],
+   "partner": {
+    "name": "Asha Rao (sample)",
+    "title": "Partner",
+    "link": "https://alpha.example.com/team"
+   },
+   "stages_source": "x",
+   "email": {
+    "subject": "Clinic AI, pre-seed",
+    "lines": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ]
+   },
+   "outreach_steps": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  {
+   "name": "Beta Capital",
+   "group": "vc",
+   "deals": [
+    {
+     "company": "PayCo",
+     "description": "AI payments",
+     "sector": "Fintech",
+     "round": "Series A",
+     "month": "2026-03",
+     "role": "participant",
+     "link": "https://news.example.com/payco"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "companies": [
+  {
+   "name": "ScribeCo (sample)",
+   "description": "AI medical scribe for clinics",
+   "round": "Pre-seed",
+   "month": "2026-05",
+   "amount": "USD 1.2M",
+   "country": "India",
+   "link": "https://news.example.com/scribeco",
+   "investors": [
+    {
+     "name": "Alpha Ventures",
+     "role": "lead"
+    },
+    {
+     "name": "Beta Capital",
+     "role": "participant"
+    }
+   ]
+  },
+  {
+   "name": "ClinicOS (sample)",
+   "description": "EMR for clinics",
+   "round": "Seed",
+   "month": "2026-02",
+   "amount": "USD 2M",
+   "country": "India",
+   "link": "https://news.example.com/clinicos",
+   "investors": [
+    {
+     "name": "Alpha Ventures (AV)",
+     "role": "Lead investor"
+    },
+    {
+     "name": "Gamma Angels",
+     "role": ""
+    }
+   ]
+  }
+ ]
+}

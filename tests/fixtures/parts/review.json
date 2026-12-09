@@ -1,0 +1,6 @@
+{"review": [
+ {"id": "D:Alpha Ventures|LabNow (sample)", "verdict": "unreachable", "note": "page would not open"},
+ {"id": "D:Beta Capital|PayCo", "verdict": "not_supported", "note": "Beta Capital not named"},
+ {"id": "C:ScribeCo (sample)", "verdict": "confirmed", "note": ""},
+ {"id": "P:State Seed Grant (sample)", "verdict": "partly", "note": "deadline not stated on page"}
+]}

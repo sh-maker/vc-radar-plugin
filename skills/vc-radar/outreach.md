@@ -1,5 +1,9 @@
 # Outreach: what the founder does next
 
+In Claude Code the investor-checker and other-countries helpers write `outreach_steps` and `email` while they
+research each investor, and gov-programs writes `apply_steps`; the skill writes only what is missing and the
+`outreach_plan`. The rules below apply to whoever writes them.
+
 ## Per investor: `outreach_steps` (3-5 short numbered steps, plain strings)
 1. **Way in:** if `warm` has a connection, "Ask <name> (<how>) for a warm intro to <partner>". Otherwise point to
    the partner's public profile link and the firm's own contact or pitch page (from the firm's website).

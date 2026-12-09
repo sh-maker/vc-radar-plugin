@@ -1,5 +1,7 @@
 /* VC Radar core: source checks, status, score, tier, summary and CSV. Pure functions, no DOM.
-   Scoring is an exact port of the old app's engine/scoring.py (score_firm), including Python's rounding.
+   Scoring follows the old app's engine/scoring.py (score_firm), including Python's rounding, with three fixes:
+   generic words ("ai", "tech", "app"...) no longer count as a sector match, sector/stage shares are taken over the
+   deals actually found (up to 3), and a sourced new fund (`new_fund`) counts as recent activity.
    Works in the browser (window.RadarCore) and in Node (module.exports). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -33,6 +35,11 @@
   var COVERED = ["india", "in", "bharat", "united states", "usa", "us", "u.s.", "u.s.a.", "america",
     "united states of america", "canada", "ca"];
   var TIER_ORDER = { A: 0, B: 1, C: 2, Cut: 3 };
+  /* Words too generic to show two companies are in the same space. */
+  var GENERIC = ["ai", "ml", "tech", "technology", "app", "application", "digital", "online", "data", "saas",
+    "solution", "service", "system", "tool", "management", "based", "powered", "driven", "smart", "agent", "agentic",
+    "automation", "automate", "intelligence", "artificial", "one", "into", "from", "new", "use", "using", "combining",
+    "end", "first", "native", "operating", "layer", "infrastructure", "workflow", "b2b", "b2c", "enterprise"];
 
   /* Python's round(): halves go to the nearest even number. */
   function pyRound(x) {
@@ -76,7 +83,7 @@
   function briefWords(brief) {
     var w = {};
     ["sector", "keywords", "oneliner"].forEach(function (k) { Object.assign(w, words(brief[k] || "")); });
-    ["platform", "company", "startup", "software", "build", "help", "with", "that", "your"].forEach(function (x) {
+    ["platform", "company", "startup", "software", "build", "help", "with", "that", "your"].concat(GENERIC).forEach(function (x) {
       delete w[x];
     });
     return w;
@@ -189,7 +196,8 @@
   }
 
   function statusOf(inv, today) {
-    var deals = (inv.deals || []).filter(function (x) { return parseMonth(x.month); }).slice()
+    var nf = inv.new_fund && isLink(inv.new_fund.link) && goodMonth(inv.new_fund.month, today) ? [{ month: goodMonth(inv.new_fund.month, today) }] : [];
+    var deals = (inv.deals || []).concat(nf).filter(function (x) { return parseMonth(x.month); }).slice()
       .sort(function (a, b) { return a.month < b.month ? 1 : a.month > b.month ? -1 : 0; });
     if (!deals.length) return { status: "QUIET", last_deal: null, months_since: null };
     var m = monthsSince(deals[0].month, today);
@@ -217,13 +225,14 @@
 
     var bw = briefWords(brief || {}), hits = 0;
     deals.forEach(function (d) { if (overlap(bw, words((d.sector || "") + " " + (d.description || "")))) hits++; });
-    var sec = deals.length ? pyRound(15 * hits / 3.0) : 0;
+    var base = Math.min(3, deals.length);
+    var sec = deals.length ? pyRound(15 * Math.min(hits, base) / base) : 0;
     reasons.push(["Sector of recent deals", sec, 15, hits + " of last " + deals.length + " in your space"]);
     pts += sec;
 
     var want = normRound((brief || {}).stage);
     var stHits = deals.filter(function (d) { return want && normRound(d.round) === want; }).length;
-    var stg = deals.length ? pyRound(15 * stHits / 3.0) : 0;
+    var stg = deals.length ? pyRound(15 * Math.min(stHits, base) / base) : 0;
     reasons.push(["Stage of recent deals", stg, 15, stHits + " of last " + deals.length + " at " + (want || "your stage")]);
     pts += stg;
 
@@ -324,6 +333,216 @@
     return d;
   }
 
+  /* Plain-language meanings for every term the dashboard, PDF and workbook mark with *. */
+  var GLOSSARY = [
+    ["tier", "Tier", "A = contact first (fit 8-10), B = good fit (6-7), C = weaker fit (1-5), Cut = no deal in the last 24 months."],
+    ["fit", "Fit score", "1 to 10, from: how recent their last deal is, similar companies they backed, sector and stage of recent deals, whether they lead rounds, a warm path, and your target region."],
+    ["status", "Active / Slow / Quiet", "Last sourced deal (or new fund) within 12 months / 12-24 months / over 24 months or none found."],
+    ["lead", "Lead investor", "The investor who sets the round's terms and usually writes the largest check; others follow."],
+    ["stage", "Pre-seed / Seed / Series A", "Funding stages from earliest to later: pre-seed (idea to first users), seed (early traction), Series A (proven growth)."],
+    ["check", "Check size", "How much one investor usually puts into one company in one round."],
+    ["private_vc", "Private VC", "A private venture capital firm that invests its investors' money in startups for shares."],
+    ["gov_public", "Government / public fund", "A fund owned or backed by a government: fund-of-funds, state funds, public development banks, government venture arms."],
+    ["other", "Other investors", "Corporate venture arms, family offices, angel investors, angel groups and accelerators."],
+    ["partner", "Partner", "The person at an investment firm who decides on, and champions, new investments."],
+    ["warm", "Warm intro", "An introduction from someone the investor already knows and trusts; far more likely to get a reply than a cold message."],
+    ["stealth", "Stealth OK", "The program accepts startups that have not launched or announced publicly yet."],
+    ["fof", "Fund of Funds", "A fund that invests in venture funds, not directly in startups; you reach its money by pitching the funds it backs."],
+    ["dpiit", "DPIIT recognition", "India's official startup registration (Department for Promotion of Industry and Internal Trade); needed for most Indian schemes."],
+    ["aif", "AIF", "Alternative Investment Fund: a SEBI-registered investment fund in India (most Indian VC funds are AIFs)."],
+    ["filing", "PAS-3 / Form D / Form 45-106F1", "Official filings that report a share allotment or fundraise: India (Registrar of Companies), United States (SEC), Canada (securities regulators)."],
+    ["accelerator", "Accelerator", "A program that gives a small investment, mentoring and introductions to a batch of startups over a few months."],
+    ["aggregator", "Aggregator source", "A data website (for example Tracxn or Crunchbase) rather than a news or official page; confirm before relying on it."],
+    ["review", "Reviewer check", "An independent second pass re-opened each source. 'Not re-confirmed' = the page could not be opened again; 'detail differs' = the main fact holds but one detail (stage, role, month or status) did not match. Claims the source did not support were removed."],
+    ["fingerprint", "Data fingerprint", "A SHA-256 code of the data behind this report; if any value is changed, the code no longer matches."]
+  ];
+  var GLOSS = {};
+  GLOSSARY.forEach(function (g) { GLOSS[g[0]] = { term: g[1], text: g[2] }; });
+
+  /* ---- Excel workbook (.xlsx), built with no library: Office Open XML parts in a stored (uncompressed) zip. ---- */
+  var CRC = (function () {
+    var t = [], c, n, k;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function utf8(s) {
+    if (typeof TextEncoder !== "undefined") return new TextEncoder().encode(s);
+    return Uint8Array.from(Buffer.from(s, "utf8")); // eslint-disable-line no-undef
+  }
+  function zip(files) {
+    var parts = [], central = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var name = utf8(f[0]), data = utf8(f[1]), crc = crc32(data);
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length),
+        u32(data.length), u16(name.length), u16(0));
+      parts.push(Uint8Array.from(head), name, data);
+      central.push(Uint8Array.from([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21),
+        u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+      off += head.length + name.length + data.length;
+    });
+    var csize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var end = Uint8Array.from([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(csize), u32(off), u16(0)));
+    var all = parts.concat(central, [end]), len = all.reduce(function (a, b) { return a + b.length; }, 0), out = new Uint8Array(len), p = 0;
+    all.forEach(function (b) { out.set(b, p); p += b.length; });
+    return out;
+  }
+  /* Text only, never formulas: every cell is an inline string or a number, so nothing in the data can run in Excel. */
+  function xml(s) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").slice(0, 32000);
+  }
+  function colName(i) { var s = ""; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
+  function sheetXML(sh) {
+    var rows = [], r = 1;
+    function row(cells, style) {
+      rows.push('<row r="' + r + '">' + cells.map(function (v, i) {
+        var ref = colName(i) + r;
+        if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '" s="' + (style || 2) + '"><v>' + v + "</v></c>";
+        return '<c r="' + ref + '" t="inlineStr" s="' + (style || 2) + '"><is><t xml:space="preserve">' + xml(v) + "</t></is></c>";
+      }).join("") + "</row>");
+      r++;
+    }
+    (sh.title || []).forEach(function (t, i) { row([t], i === 0 ? 3 : 4); });
+    var headRow = r, table = !sh.notes;
+    if (table) row(sh.cols.map(function (c) { return c[0]; }), 1);
+    sh.rows.forEach(function (x) { if (Array.isArray(x)) row(x, 2); else row(x.h, 1); });
+    var last = colName(sh.cols.length - 1) + Math.max(r - 1, headRow);
+    var frozen = table ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + headRow + '" topLeftCell="A' + (headRow + 1) +
+      '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      frozen + "<cols>" + sh.cols.map(function (c, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c[1] + '" customWidth="1"/>'; }).join("") +
+      "</cols><sheetData>" + rows.join("") + "</sheetData>" +
+      (table && sh.rows.length ? '<autoFilter ref="A' + headRow + ":" + last + '"/>' : "") + "</worksheet>";
+  }
+  function sheetName(s) { return String(s).replace(/[\[\]\*\?\/\\:]/g, " ").slice(0, 31); }
+
+  function reviewText(x) {
+    return x && x.review === "unconfirmed" ? "not re-confirmed" : x && x.review === "partly" ? "detail differs: " + (x.review_note || "") :
+      x && x.review === "confirmed" ? "confirmed" : "";
+  }
+  function dealText(i) {
+    return (i.deals || []).map(function (d) {
+      var r = d.review && d.review !== "confirmed" ? " [" + reviewText(d) + "]" : "";
+      return d.month + " " + d.company + (d.round ? " (" + d.round + ")" : "") + (d.role === "lead" ? " - led" : "") + r + " " + (d.link || "");
+    }).join("\n");
+  }
+  function scoreText(i) { return (i.reasons || []).map(function (r) { return r.label + ": " + r.points + "/" + r.max + " (" + r.why + ")"; }).join("\n"); }
+
+  function workbookSheets(p) {
+    var b = p.brief || {}, STATUS_NAMES = { ACTIVE: "Active", SLOW: "Slow", QUIET: "Quiet" };
+    var invCols = [["Rank", 6], ["Investor", 28], ["Tier*", 7], ["Fit score* (1-10)", 10], ["Status*", 9], ["Last deal", 10],
+      ["HQ country", 14], ["Stages*", 18], ["Check size*", 18], ["Partner* to contact", 22], ["Partner title", 24], ["Partner profile link", 40],
+      ["Why they fit", 50], ["Backed companies like yours", 28], ["Rounds led* (similar companies)", 12], ["Last 3 deals (month, company, round, link)", 60],
+      ["Outreach steps", 60], ["Email subject", 28], ["Email (4 lines)", 60], ["Warm intro* contacts", 24], ["Firm website", 30], ["Why this score", 50]];
+    function invRows(group) {
+      return p.investors.filter(function (i) { return i.group === group; }).map(function (i) {
+        return [p.investors.indexOf(i) + 1, i.name, i.tier, i.score, STATUS_NAMES[i.status] || i.status, i.last_deal || "", i.hq_country || "",
+          str(i.stages) || (Array.isArray(i.stages) ? i.stages.join(", ") : ""), str(i.check_size), i.partner ? i.partner.name : "",
+          i.partner ? i.partner.title || "" : "", i.partner ? i.partner.link || "" : "", i.why_fit || "", (i.from_companies || []).join(", "),
+          i.led_count || 0, dealText(i), (i.outreach_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"),
+          (i.email || {}).subject || "", ((i.email || {}).lines || []).join("\n"),
+          (i.warm || []).map(function (w) { return w.name + (w.how ? " (" + w.how + ")" : ""); }).join(", "), i.website || "", scoreText(i)];
+      });
+    }
+    var counts = { private_vc: 0, gov_public: 0, other: 0 };
+    p.investors.forEach(function (i) { counts[i.group]++; });
+    var how = [["Brief", [b.company, b.oneliner].filter(Boolean).join(": ")],
+      ["", [b.stage, b.sector, [b.state, b.country].filter(Boolean).join(", "), b.round_size && "raising " + b.round_size,
+        b.investors_from && "investors from " + b.investors_from].filter(Boolean).join(" · ")],
+      ["Researched", (p.generated || "") + (p.run ? " (" + p.run + " run)" : "")],
+      ["Data fingerprint*", p.integrity && p.integrity.sha256 ? p.integrity.sha256 : "not recorded"],
+      ["", ""],
+      { h: ["Sheet", "What it holds"] },
+      ["2 Private VC", counts.private_vc + " private venture capital firms, best fit first. One row per investor: who to contact, their last deals, outreach steps and a ready email."],
+      ["3 Government & Public Funds", counts.gov_public + " government-owned or government-backed funds, same columns."],
+      ["4 Other Investors", counts.other + " corporate venture arms, family offices, angels and accelerators, same columns."],
+      ["5 Government Programs", p.programs.length + " grants, seed funds and schemes: status, deadline, who can apply and how to apply."],
+      ["6 Similar Companies", p.companies.length + " companies like yours that raised recently, and who invested (the source of the investor list)."],
+      ["7 Public Filings", p.filings.length + " official funding filings in your space."],
+      ["8 Other Countries", p.other_countries.length + " other countries worth a look, with their investors and programs."],
+      ["9 Outreach Plan", "Week-by-week plan: who to contact and which applications to send first."],
+      ["10 Sources", (p.sources || []).length + " links behind every fact in this workbook."],
+      ["", ""],
+      ["How to use it", "1. Start on sheet 2 with Tier A, then Tier B. 2. Use the Partner profile link and the Email column to reach out. 3. Check sheet 5 for deadlines. 4. Follow sheet 9 week by week."],
+      ["Filters", "Every list sheet has filters on its header row and the header stays visible while you scroll."],
+      ["Rules", "Every deal, company, program and filing has a source link and a month, or it is left out. No email addresses or phone numbers are collected. This is research, not investment advice; check links before acting."],
+      ["", ""],
+      { h: ["Terms marked *", "Meaning"] }].concat(GLOSSARY.map(function (g) { return [g[1] + "*", g[2]]; }));
+    return [
+      { name: "1 How to read", title: ["VC Radar · " + (b.company || "Investor research"), "How to read this workbook"], notes: true, cols: [["", 32], ["", 100]], rows: how },
+      { name: "2 Private VC", cols: invCols, rows: invRows("private_vc") },
+      { name: "3 Government & Public Funds", cols: invCols, rows: invRows("gov_public") },
+      { name: "4 Other Investors", cols: invCols, rows: invRows("other") },
+      { name: "5 Government Programs", cols: [["Program", 34], ["Status", 10], ["Deadline", 16], ["Government", 24], ["Country / state", 20],
+        ["Kind", 16], ["Amount", 22], ["Stages*", 16], ["Who can apply", 50], ["Stealth OK*", 10], ["Stealth note", 30],
+        ["How to apply", 60], ["Announced / opened", 12], ["Source link", 40], ["Source type", 12], ["Reviewer check*", 30]],
+        rows: p.programs.map(function (g) {
+          return [g.name, g.status, g.deadline || "", g.government || "", [g.state, g.country].filter(Boolean).join(", "), g.kind || "",
+            g.amount || "", str(g.stages), g.eligibility || "", g.stealth_ok ? "Yes" : "No", g.stealth_note || "",
+            (g.apply_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"), g.month || "", g.link || "", g.source_quality || "", reviewText(g)];
+        }) },
+      { name: "6 Similar Companies", cols: [["Company", 26], ["What they do", 50], ["Round", 18], ["Month", 10], ["Amount", 16], ["Country", 14],
+        ["Investors (lead* marked)", 60], ["Source link", 40], ["Reviewer check*", 30]],
+        rows: p.companies.map(function (c) {
+          return [c.name, c.description || "", c.round || "", c.month, c.amount || "", c.country || "",
+            (c.investors || []).map(function (x) { return x.name + (x.role === "lead" ? " (lead)" : ""); }).join(", "), c.link, reviewText(c)];
+        }) },
+      { name: "7 Public Filings", cols: [["Country", 10], ["Company", 26], ["Form*", 24], ["Month", 10], ["Amount", 22], ["Investors named", 60], ["Source link", 40]],
+        rows: p.filings.map(function (f) { return [f.country, f.company, f.form || "", f.month, f.amount || "", (f.investors || []).join(", "), f.link]; }) },
+      { name: "8 Other Countries", cols: [["Country", 18], ["Why", 70], ["Investors there", 50], ["Programs open to foreign startups", 50], ["Source link", 40]],
+        rows: p.other_countries.map(function (o) {
+          var names = {}; p.investors.forEach(function (i) { names[i.key] = i.name; });
+          return [o.country, o.why || "", (o.investor_keys || []).map(function (k) { return names[k]; }).filter(Boolean).join(", "),
+            (o.program_names || []).join(", "), o.why_link || ""];
+        }) },
+      { name: "9 Outreach Plan", cols: [["Week", 8], ["Focus", 34], ["Actions", 100]],
+        rows: p.outreach_plan.map(function (w) { return [w.week, w.title || "", (w.actions || []).map(function (a) { return "• " + a; }).join("\n")]; }) },
+      { name: "10 Sources", cols: [["Title", 60], ["Link", 80], ["Checked", 12]],
+        rows: (p.sources || []).map(function (s) { return [s.title || "", s.link, s.checked === "search" ? "search result" : "page opened"]; }) }
+    ];
+  }
+
+  function toXLSX(p) {
+    var sheets = workbookSheets(p);
+    var NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+    var R = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    var files = [
+      ["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + "</Types>"],
+      ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>'],
+      ["docProps/core.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">' +
+        "<dc:title>" + xml("VC Radar · " + ((p.brief || {}).company || "")) + "</dc:title><dc:creator>VC Radar</dc:creator></cp:coreProperties>"],
+      ["xl/workbook.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ' + NS + " " + R + "><sheets>" +
+        sheets.map(function (s, i) { return '<sheet name="' + xml(sheetName(s.name)) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + "</sheets></workbook>"],
+      ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ["xl/styles.xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ' + NS + ">" +
+        '<fonts count="4"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>' +
+        '<font><b/><sz val="16"/><color rgb="FF0E2A21"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF5B6A63"/><name val="Calibri"/></font></fonts>' +
+        '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF0E2A21"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+        '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCE4DF"/></bottom><diagonal/></border></borders>' +
+        '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>']
+    ];
+    sheets.forEach(function (s, i) { files.push(["xl/worksheets/sheet" + (i + 1) + ".xml", sheetXML(s)]); });
+    return zip(files);
+  }
+
   var CSV_HEAD = ["section", "name", "group", "country", "status", "tier", "score", "month", "amount",
     "partner", "partner_link", "why", "steps", "link"];
   var GROUP_NAMES = { private_vc: "Private VC", gov_public: "Government / public fund", other: "Other" };
@@ -369,5 +588,6 @@
 
   return { parseMonth: parseMonth, monthsSince: monthsSince, normRound: normRound, pyRound: pyRound, words: words,
     isLink: isLink, clean: clean, statusOf: statusOf, scoreInvestor: scoreInvestor, coverageNote: coverageNote,
-    prepare: prepare, toCSV: toCSV, GROUP_NAMES: GROUP_NAMES };
+    prepare: prepare, toCSV: toCSV, GROUP_NAMES: GROUP_NAMES, GLOSSARY: GLOSSARY, GLOSS: GLOSS,
+    workbookSheets: workbookSheets, toXLSX: toXLSX };
 });

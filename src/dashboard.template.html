@@ -3,98 +3,188 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>VC Radar dashboard</title>
 <style>
+/* VOICE clinical, calm, trustworthy · IDEA an investment memo folder: a green cover band, then ruled pages ·
+   PICTURE the ranked investor list beside the open memo · COLOUR pine green field, white paper, one signal orange ·
+   TYPE system UI, four sizes · LAYOUT cover band, start-here cards, list + memo, then sections */
 :root {
-  --bg: #F5F7F6; --card: #FFFFFF; --ink: #16201B; --muted: #5B6A63; --line: #DCE4DF;
+  --bg: #F3F6F4; --card: #FFFFFF; --ink: #16201B; --muted: #5B6A63; --line: #DCE4DF;
   --pine: #0E2A21; --pine2: #1D4A3B; --sage: #8FB5A5; --active: #17714A; --slow: #8A5A08; --quiet: #7A8781;
-  --signal: #FF6B2C; --badge-bg: #FFE9DE; --badge-ink: #A1400F; --sel: #EAF4EF;
+  --signal: #FF6B2C; --badge-bg: #FFE9DE; --badge-ink: #A1400F; --sel: #EAF4EF; --band-ink: #E6F2EC;
 }
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0F1513; --card: #17201C; --ink: #E7EEEA; --muted: #9BADA5; --line: #2A3631;
-    --pine: #0B1E17; --pine2: #2C6B55; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
+    --pine: #0B1E17; --pine2: #6FC3A0; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
     --badge-bg: #3A2418; --badge-ink: #FFB48A;
   }
 }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+:root[data-theme="dark"] {
+  --bg: #0F1513; --card: #17201C; --ink: #E7EEEA; --muted: #9BADA5; --line: #2A3631;
+  --pine: #0B1E17; --pine2: #6FC3A0; --active: #4FC48E; --slow: #E0A84A; --quiet: #93A19A; --sel: #1F2E28;
+  --badge-bg: #3A2418; --badge-ink: #FFB48A;
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; overflow-x: clip; }
 a { color: var(--pine2); }
 button { font: inherit; cursor: pointer; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
-.top { display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; align-items: flex-start; }
-.head-text h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
-.head-text p { margin: 2px 0; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.band { background: var(--pine); color: var(--band-ink); }
+.band a { color: #fff; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+.band .wrap { padding-top: 26px; padding-bottom: 22px; }
+.top { display: flex; flex-wrap: wrap; gap: 14px 24px; justify-content: space-between; align-items: flex-start; }
+.eyebrow { margin: 0 0 2px; font-size: 13px; color: var(--sage); }
+.head-text h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); line-height: 1.05; color: #fff; text-wrap: balance; }
+.head-text .lede { margin: 6px 0 8px; font-size: 16px; max-width: 70ch; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
+.chips span { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.band .muted { color: var(--sage); }
 .muted { color: var(--muted); }
-.actions { display: flex; gap: 8px; }
-.actions button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 9px 14px; font-weight: 600; }
-.actions button.primary { background: var(--pine); border-color: var(--pine); color: #fff; }
-.tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 18px 0; }
-.tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
-.tile b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.tile span { color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button { border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; border-radius: 8px; padding: 9px 14px; font-weight: 600; min-height: 44px; }
+.actions button.primary { background: var(--signal); border-color: var(--signal); color: #1b0d05; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
+.tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px 14px; }
+.tile b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.tile span { color: var(--band-ink); font-size: 13px; }
+.ast { text-decoration: none; font-weight: 800; color: var(--signal); padding: 0 1px; }
+.secnav { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+.secnav .in { display: flex; gap: 4px; overflow-x: auto; max-width: 1240px; margin: 0 auto; padding: 0 max(16px, 3vw); }
+.secnav a { flex: none; padding: 12px 10px; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 600; border-bottom: 2px solid transparent; }
+.secnav a:hover { border-bottom-color: var(--signal); }
+h2.h { font-size: 20px; margin: 26px 0 10px; }
 .note { background: var(--badge-bg); color: var(--badge-ink); border-radius: 8px; padding: 8px 12px; }
-.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card3 { display: grid; grid-template-columns: 36px 1fr; gap: 10px; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.card3:hover { border-color: var(--pine2); }
+.card3 .rank { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pine); color: #fff; font-weight: 800; }
+.card3 b { display: block; font-size: 16px; }
+.card3 small { display: block; color: var(--muted); margin-bottom: 4px; }
+.card3 span span { display: block; font-size: 14px; }
+.card3 .who { margin-top: 6px; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
+.tools input { flex: 1 1 220px; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); min-height: 44px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.filters button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13px; min-height: 36px; }
+.filters button small { color: var(--muted); font-weight: 700; margin-left: 2px; }
 .filters button.on { background: var(--pine); color: #fff; border-color: var(--pine); }
+.filters button.on small { color: var(--sage); }
+.legend { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
 .work { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
 .inv-list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .inv-list li + li { border-top: 1px solid var(--line); }
-.row { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); padding: 10px 12px; }
+.row { width: 100%; display: grid; grid-template-columns: 30px 1fr auto auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; color: var(--ink); padding: 10px 12px; min-height: 52px; }
 .row:hover { background: var(--sel); }
 .row.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--signal); }
 .row small { display: block; color: var(--muted); font-size: 12.5px; }
+.sc { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.sc small { display: inline; font-weight: 400; }
 .tier { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; font-weight: 800; font-size: 13px; background: var(--line); }
 .t-A { background: var(--pine); color: #fff; } .t-B { background: #D7EFE2; color: #1A6E45; } .t-Cut { opacity: .6; }
-.st { text-align: right; font-size: 13px; font-weight: 600; }
+.st { text-align: right; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .s-ACTIVE { color: var(--active); } .s-SLOW { color: var(--slow); } .s-QUIET { color: var(--quiet); }
-.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; position: sticky; top: 12px; }
-.panel h3 { margin: 0 0 4px; font-size: 20px; }
-.panel h4, .card h4, .sec h4 { margin: 14px 0 4px; font-size: 14px; }
-.meta { color: var(--muted); }
-.email pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; font-size: 14px; margin: 6px 0; }
-.email button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 7px; padding: 5px 11px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; position: sticky; top: 56px; max-height: calc(100vh - 70px); overflow: auto; }
+.panel h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.15; }
+.panel h4, .card h4, .sec h4 { margin: 16px 0 4px; font-size: 14px; }
+.meta { color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--sel); color: var(--ink); white-space: nowrap; }
+.pill.led { background: var(--pine); color: #fff; }
+.pill.p-open { background: #D7EFE2; color: #1A6E45; } .pill.p-upcoming { background: var(--badge-bg); color: var(--badge-ink); } .pill.p-closed { background: var(--line); color: var(--muted); }
+.why { font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.deals { padding-left: 18px; } .deals .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.src-agg { font-size: 12px; color: var(--badge-ink); }
+.email { border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; overflow: hidden; }
+.email-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: var(--sel); }
+.email pre { white-space: pre-wrap; padding: 10px; font: inherit; font-size: 14px; margin: 0; }
+.email button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 7px; padding: 5px 11px; min-height: 34px; }
 .reasons { border-collapse: collapse; font-size: 13px; width: 100%; }
+.reasons th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 8px 4px 0; }
 .reasons td { border-top: 1px solid var(--line); padding: 4px 8px 4px 0; vertical-align: top; }
-.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 12px; }
-.sec summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+.reasons .num { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.bar { display: inline-block; width: 64px; height: 6px; background: var(--line); border-radius: 3px; vertical-align: middle; }
+.bar span { display: block; height: 6px; background: var(--active); border-radius: 3px; }
+.sec { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-top: 12px; scroll-margin-top: 56px; }
+.sec summary { cursor: pointer; font-weight: 700; font-size: 17px; min-height: 32px; }
 .card { border-top: 1px solid var(--line); padding: 6px 0; }
 .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: var(--badge-bg); color: var(--badge-ink); vertical-align: 1px; }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.week { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 18px; margin: 8px 0; }
+.gloss div { scroll-margin-top: 64px; } .gloss div:target { background: var(--badge-bg); border-radius: 6px; }
+.gloss dt { font-weight: 700; } .gloss dd { margin: 0 0 4px; color: var(--muted); }
+.srcs { font-size: 13px; columns: 2 360px; } .srcs li { break-inside: avoid; overflow-wrap: anywhere; }
+.clist li { margin-bottom: 6px; }
 .empty { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.foot { margin: 28px 0 10px; font-size: 13px; color: var(--muted); }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 .toast.show { opacity: 1; }
 #print-root { display: none; }
-@media (max-width: 860px) { .work { grid-template-columns: 1fr; } .panel { position: static; } .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (max-width: 960px) { .top3 { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .work { grid-template-columns: 1fr; } .panel { position: static; max-height: none; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .row { grid-template-columns: 28px 1fr auto; } .row .sc { display: none; } }
+/* Print / PDF: no forced page per investor (that left half-empty pages); short link hosts in the text, full
+   addresses only in the Sources section; headings stay with what follows. */
+@page { size: A4; margin: 14mm 12mm; }
 @media print {
-  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; }
-  body { background: #fff; font-size: 11pt; }
-  .screen { display: none !important; }
+  :root { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #ccc; --sel: #f1f5f3; }
+  body { background: #fff; font-size: 10pt; line-height: 1.4; }
+  .screen, .band, .secnav { display: none !important; }
   #print-root { display: block; }
-  .report .tiles { grid-template-columns: repeat(5, 1fr); }
+  .wrap { padding: 0; max-width: none; }
+  .report .head-text h1 { color: #000; font-size: 22pt; }
+  .report .head-text .eyebrow, .report .chips span { color: #333; border-color: #bbb; }
+  .report .tiles { grid-template-columns: repeat(5, 1fr); margin: 8pt 0; }
+  .report .tile { background: #fff; border: 1px solid #ccc; padding: 6pt 8pt; }
+  .report .tile b { color: #000; font-size: 16pt; } .report .tile span { color: #333; }
   .psec { break-before: page; page-break-before: always; }
   .psec:first-of-type { break-before: auto; page-break-before: auto; }
-  .pinv { break-inside: avoid; page-break-inside: avoid; border-top: 1px solid #ccc; padding-top: 6px; }
+  .psec h2 { font-size: 15pt; margin: 0 0 6pt; }
+  .pinv { border-top: 2px solid #0E2A21; padding-top: 6pt; margin-top: 10pt; }
+  .pinv h3 { font-size: 13pt; margin: 0 0 2pt; break-after: avoid; page-break-after: avoid; }
+  h3, h4 { break-after: avoid; page-break-after: avoid; }
+  .email, table.reasons, .reasons tr, .deals li, .card, .week, .glance tr, .gloss div, li { break-inside: avoid; page-break-inside: avoid; }
+  .email-h button, .bar, .ast { display: none; }
+  .reasons th:nth-child(3), .reasons td:nth-child(3) { display: none; }
+  .glance { width: 100%; border-collapse: collapse; font-size: 9pt; } .glance th, .glance td { border-bottom: 1px solid #ccc; padding: 2pt 4pt; text-align: left; }
+  .weeks, .gloss { display: block; } .srcs { columns: 1; font-size: 8.5pt; }
   a { color: #000; text-decoration: underline; }
-  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8.5pt; color: #555; word-break: break-all; }
+  a[data-host]::after { content: " (" attr(data-host) ")"; font-size: 8pt; color: #555; text-decoration: none; }
+  .psrc a[data-host]::after { content: " " attr(href); word-break: break-all; }
 }
 </style>
 </head>
 <body>
 <script id="radar-data" type="application/json">__RADAR_DATA__</script>
-<div class="wrap">
-  <div class="screen">
+<div class="screen">
+  <header class="band"><div class="wrap">
     <div class="top"><div id="head"></div>
-      <div class="actions"><button type="button" id="csv">⬇ CSV</button><button type="button" id="print" class="primary">🖨 Print / Save as PDF</button></div>
+      <div class="actions"><button type="button" id="xlsx">⬇ Excel</button><button type="button" id="csv">⬇ CSV</button><button type="button" id="print" class="primary">🖨 Print / Save as PDF</button></div>
     </div>
     <div id="tiles"></div>
+  </div></header>
+  <div class="secnav"><div class="in" id="nav"></div></div>
+</div>
+<div class="wrap">
+  <div class="screen">
     <div id="note"></div>
-    <div id="filters"></div>
+    <h2 class="h" id="start">Start here: contact these first</h2>
+    <div id="top3"></div>
+    <h2 class="h" id="investors">All investors</h2>
+    <div class="tools"><input id="search" type="search" placeholder="Search investors, partners, companies…" aria-label="Search investors"><div id="filters"></div></div>
+    <p class="legend" id="legend"></p>
     <div class="work"><div id="list"></div><div id="panel"></div></div>
     <div id="sections"></div>
+    <div id="foot"></div>
   </div>
   <div id="print-root"></div>
 </div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>/*__RADAR_CORE__*/</script>
 <script>/*__RADAR_UI__*/</script>
 <script>
@@ -109,6 +199,7 @@ button { font: inherit; cursor: pointer; }
   }
   var p;
   try {
+    if (RadarUI.setGlossary) RadarUI.setGlossary(RadarCore.GLOSSARY);
     p = RadarCore.prepare(raw, raw.generated || new Date().toISOString().slice(0, 10));
     RadarUI.printReport(p); RadarUI.sections(p);
   } catch (err) {
@@ -116,14 +207,14 @@ button { font: inherit; cursor: pointer; }
       RadarUI.esc(err && err.message) + '). Ask Claude to rewrite vc-radar-data.json following data-schema.md.</p></div>';
     return;
   }
-  var state = { filter: "all", selected: p.investors.length ? p.investors[0].key : null };
+  var state = { filter: "all", q: "", selected: p.investors.length ? p.investors[0].key : null };
 
   function toast(t) { var el = $("toast"); el.textContent = t; el.className = "toast show"; setTimeout(function () { el.className = "toast"; }, 1800); }
 
   function draw() {
-    var items = RadarUI.filterInvestors(p.investors, state.filter);
+    var items = RadarUI.searchInvestors(RadarUI.filterInvestors(p.investors, state.filter), state.q);
     if (!items.some(function (i) { return i.key === state.selected; })) state.selected = items.length ? items[0].key : null;
-    $("filters").innerHTML = RadarUI.filters(state.filter);
+    $("filters").innerHTML = RadarUI.filters(state.filter, p.investors);
     $("list").innerHTML = RadarUI.investorList(items, state.selected,
       p.investors.length ? "No investors match this filter. Choose All to see every investor." : "");
     var sel = p.investors.filter(function (i) { return i.key === state.selected; })[0];
@@ -134,6 +225,13 @@ button { font: inherit; cursor: pointer; }
   $("tiles").innerHTML = RadarUI.tiles(p);
   $("note").innerHTML = p.coverage ? '<p class="note">' + RadarUI.esc(p.coverage) + "</p>" : "";
   $("sections").innerHTML = RadarUI.sections(p);
+  $("top3").innerHTML = RadarUI.top3(p) || '<p class="muted">No investors to suggest yet.</p>';
+  $("nav").innerHTML = RadarUI.nav().replace(/^<nav[^>]*>|<\/nav>$/g, "");
+  $("foot").innerHTML = RadarUI.footer(p);
+  $("legend").innerHTML = "Ranked best fit first. Letter = tier" + '<a class="ast" href="#g-tier" title="A = contact first, B = good fit, C = weaker fit, Cut = no deal in 24 months">*</a>' +
+    " · number = fit score out of 10" + '<a class="ast" href="#g-fit" title="How the fit score is built">*</a>' + " · right = activity" +
+    '<a class="ast" href="#g-status" title="Active: deal in 12 months; Slow: 12-24; Quiet: older or none">*</a>' + ". Click an investor to open their memo.";
+  $("search").addEventListener("input", function (e) { state.q = e.target.value; draw(); });
   $("print-root").innerHTML = RadarUI.printReport(p);
   document.title = "VC Radar · " + (p.brief.company || "dashboard");
   draw();
@@ -143,8 +241,10 @@ button { font: inherit; cursor: pointer; }
     if (!t) return;
     if (t.dataset.filter) { state.filter = t.dataset.filter; draw(); }
     else if (t.dataset.key) {
+      if (t.classList.contains("card3")) { state.filter = "all"; state.q = ""; $("search").value = ""; }
       state.selected = t.dataset.key; draw();
-      if (window.matchMedia("(max-width: 860px)").matches) $("panel").scrollIntoView({ behavior: "smooth" });
+      if (t.classList.contains("card3")) $("investors").scrollIntoView({ behavior: "smooth" });
+      else if (window.matchMedia("(max-width: 860px)").matches) $("panel").scrollIntoView({ behavior: "smooth" });
     } else if (t.hasAttribute("data-copy")) {
       var text = t.getAttribute("data-copy");
       var done = function () { toast("Email copied"); };
@@ -157,15 +257,63 @@ button { font: inherit; cursor: pointer; }
     try { document.execCommand("copy"); } catch (e) { /* nothing more to try */ }
     ta.remove();
   }
-  $("csv").onclick = function () {
-    var name = "vc-radar-" + String(p.brief.company || "startup").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
-      "-" + (raw.generated || "") + ".csv";
-    var blob = new Blob([RadarCore.toCSV(p)], { type: "text/csv;charset=utf-8" });
+  /* In claude.ai the page runs in a sandbox where plain downloads and window.print() are ignored. When the page
+     declares the `downloads` capability, save files through it; otherwise fall back (standalone file: normal
+     download and print; sandbox without the capability: copy the CSV to the clipboard). */
+  var framed = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  var dl = null;
+  try {
+    if (window.claude && typeof window.claude.use === "function") {
+      window.claude.use("downloads").then(function (ns) { dl = ns || null; }, function () { dl = null; });
+    }
+  } catch (e) { dl = null; }
+  var slugName = "vc-radar-" + String(p.brief.company || "startup").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
+    "-" + (raw.generated || "");
+  function plainDownload(name, text, type) {
+    var blob = text instanceof Blob ? text : new Blob([text], { type: type });
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function copyText(text, msg) {
+    var done = function () { toast(msg); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function saveFile(name, text, type, onBlocked) {
+    if (dl) {
+      dl.save({ filename: name, data: text }).then(function () { toast("Saved " + name); }, function (err) {
+        var code = err && err.code;
+        if (code === "declined") return;
+        if (code === "rate_limited") { toast("A save is already open. Try again in a moment."); return; }
+        onBlocked();
+      });
+    } else if (framed) onBlocked();
+    else plainDownload(name, text, type);
+  }
+  $("csv").onclick = function () {
+    var text = RadarCore.toCSV(p);
+    saveFile(slugName + ".csv", text, "text/csv;charset=utf-8", function () {
+      copyText(text, "Downloads are blocked here: CSV copied. Paste it into Excel or Google Sheets.");
+    });
   };
-  $("print").onclick = function () { window.print(); };
+  $("xlsx").onclick = function () {
+    var bytes;
+    try { bytes = RadarCore.toXLSX(p); } catch (e) { toast("The Excel file could not be built: " + (e && e.message)); return; }
+    var blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    saveFile(slugName + ".xlsx", blob, blob.type, function () {
+      toast("Downloads are blocked here. Use the CSV button, or open the dashboard file in your browser to get the Excel file.");
+    });
+  };
+  $("print").onclick = function () {
+    if (!framed) { window.print(); return; }
+    var html = "<!doctype html>\n" + document.documentElement.outerHTML;
+    saveFile(slugName + ".html", html, "text/html;charset=utf-8", function () {
+      try { window.print(); } catch (e) { /* ignored by the sandbox */ }
+      toast("Printing is blocked here. Open the dashboard file in your browser to print or save as PDF.");
+    });
+    if (dl) toast("Saving the report: open it in your browser, then Print / Save as PDF.");
+  };
 })();
 </script>
 </body>
