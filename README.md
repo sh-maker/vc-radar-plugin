@@ -52,6 +52,18 @@ Type `/vc-radar`, or just ask: "Find investors for my startup." VC Radar will:
   public profiles and the firm's own pitch page.
 - It lists who invests and how to reach them; it is not investment advice.
 
+## What's new in 0.4.0
+
+- **Search rules (hard filters):** the founder can limit investors by type (for example only angels, angel groups,
+  family offices and investment groups), require a sourced investment in a country (for example Canada) and at
+  their stage, give a round range, exclude company types from similar companies (for example hardware, food
+  processing, ERP vendors), and switch off government programs, filings or other countries.
+- **Fit score honours the rules:** anyone who fails a rule is left out, and the dashboard caps a misfit at 3 (tier
+  Cut), so a high score always means a real fit. Check size is scored against the round range.
+- **References for every investor:** recent investments, cheque size with its source, and investments in the
+  founder's country or region, in the dashboard, PDF and Excel.
+- Searches without rules work exactly as in 0.3.0.
+
 ## What's new in 0.3.0
 
 - **One fixed format for every search:** each run delivers the dashboard, the Excel workbook, the PDF

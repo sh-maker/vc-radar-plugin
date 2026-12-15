@@ -1,0 +1,11 @@
+{
+ "programs": [
+  {
+   "name": "Provincial Grant (sample)",
+   "country": "Canada",
+   "status": "open",
+   "month": "2026-10",
+   "link": "https://novascotia.ca/grant"
+  }
+ ]
+}

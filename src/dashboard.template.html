@@ -119,6 +119,11 @@ h2.h { font-size: 20px; margin: 26px 0 10px; }
 .gloss dt { font-weight: 700; } .gloss dd { margin: 0 0 4px; color: var(--muted); }
 .srcs { font-size: 13px; columns: 2 360px; } .srcs li { break-inside: avoid; overflow-wrap: anywhere; }
 .clist li { margin-bottom: 6px; }
+.crit { border-radius: 10px; padding: 8px 12px; margin: 10px 0; border: 1px solid var(--line); }
+.crit.ok { background: var(--sel); } .crit.no { background: var(--badge-bg); color: var(--badge-ink); }
+.crit ul { list-style: none; padding: 0; margin: 4px 0 0; } .crit li.ok span[aria-hidden] { color: var(--active); font-weight: 800; }
+.crit li.no span[aria-hidden] { color: var(--signal); font-weight: 800; }
+.refs { padding-left: 18px; }
 .empty { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 .foot { margin: 28px 0 10px; font-size: 13px; color: var(--muted); }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--pine); color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
@@ -201,6 +206,7 @@ h2.h { font-size: 20px; margin: 26px 0 10px; }
   try {
     if (RadarUI.setGlossary) RadarUI.setGlossary(RadarCore.GLOSSARY);
     p = RadarCore.prepare(raw, raw.generated || new Date().toISOString().slice(0, 10));
+    if (RadarUI.setCriteria) RadarUI.setCriteria(p.criteria);
     RadarUI.printReport(p); RadarUI.sections(p);
   } catch (err) {
     document.querySelector(".wrap").innerHTML = '<div class="empty"><h1>VC Radar</h1><p>This data file could not be read (' +

@@ -28,10 +28,26 @@ The dashboard recomputes status, score, tier and summary itself, so never write 
 
 ## `brief`
 `company, oneliner, sector, stage, country, state, round_size, investors_from, lead, traction, check_size`
-(strings; `lead` is "Need a lead" or "Have a lead").
+(strings; `lead` is "Need a lead" or "Have a lead"), and optionally `criteria`, the founder's hard rules:
+```
+"criteria": {
+  "investor_types": ["angel", "angel_group", "family_office", "investment_group"],   // empty = all types
+  "exclude_investor_types": ["government", "accelerator"],
+  "must_invest_in": "Canada",            // only investors with a sourced investment there
+  "require_stage": true,                 // only investors with a sourced deal at the brief's stage
+  "round_min": "750K", "round_max": "2M", "currency": "CAD",
+  "exclude_company_types": ["hardware vendors", "food processing", "ERP vendors"],
+  "sections": {"programs": false, "filings": true, "other_countries": true}
+}
+```
+Types: `vc`, `angel`, `angel_group`, `family_office`, `investment_group`, `corporate_vc`, `accelerator`, `government`.
+An investor failing any rule is left out by `merge.py`, and the dashboard caps its fit score at 3 (tier Cut).
+Without `criteria` everything works exactly as before.
 
 ## `companies[]`
-`name, description, round, month, amount, country, link, investors: [{name, role: "lead"|"participant"}]`
+`name, description, category, round, month, amount, country, link, investors: [{name, role: "lead"|"participant"}]`
+(`category`: a short label of what the company sells, e.g. "traceability software", "hardware vendor"; companies
+whose category matches `criteria.exclude_company_types` are dropped).
 
 ## `investors[]`
 | field | meaning |
@@ -43,6 +59,9 @@ The dashboard recomputes status, score, tier and summary itself, so never write 
 | `from_companies[]` | names of similar companies this investor backed |
 | `led_count` | how many of those rounds it led |
 | `new_fund` | optional `{month, link}`: a new fund announced in the last 12 months; counts as recent activity |
+| `type` | optional: one of the types above (sets the group: `vc` → private_vc, `government` → gov_public, others → other) |
+| `check_size_link` | optional: page that states the check size |
+| `local_deals[]` | optional references: up to 3 investments in the `must_invest_in` country (or the founder's country), same fields as deals |
 | `deals[]` | last 3 deals: `company, description, sector, round, month, role ("lead"/"participant"/"unknown"), country, link, checked` (+ optional `source_quality`) |
 | `partner` | `{name, title, why, link, checked}` or `null` |
 | `warm[]` | `{name, how}` from the founder's LinkedIn connections file; names only |

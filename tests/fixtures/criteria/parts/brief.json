@@ -1,0 +1,40 @@
+{
+ "brief": {
+  "company": "Tidewater (sample)",
+  "oneliner": "Catch documentation and seafood traceability software",
+  "sector": "Seafood traceability",
+  "stage": "Seed",
+  "country": "Canada",
+  "state": "Nova Scotia",
+  "round_size": "CAD 750K-2M",
+  "investors_from": "anywhere",
+  "lead": "Need a lead",
+  "criteria": {
+   "investor_types": [
+    "angel",
+    "angel_group",
+    "family_office",
+    "investment_group"
+   ],
+   "exclude_investor_types": [
+    "government",
+    "accelerator"
+   ],
+   "must_invest_in": "Canada",
+   "require_stage": true,
+   "round_min": "750K",
+   "round_max": "2M",
+   "currency": "CAD",
+   "exclude_company_types": [
+    "hardware vendors",
+    "food processing",
+    "ERP vendors"
+   ],
+   "sections": {
+    "programs": false,
+    "filings": true,
+    "other_countries": false
+   }
+  }
+ }
+}

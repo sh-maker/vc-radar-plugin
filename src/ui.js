@@ -16,6 +16,14 @@
   var GLOSS = {};
 
   /* Meanings come from RadarCore.GLOSSARY (one list for dashboard, PDF and workbook). */
+  function kind(i) { return i.type_label || GROUPS[i.group]; }
+  var crit = null;
+  function setCriteria(c) { crit = c || null; }
+  function typeFilters(items) {
+    var seen = {}, out = [];
+    (items || []).forEach(function (i) { if (i.type && !seen[i.type]) { seen[i.type] = 1; out.push(["type:" + i.type, i.type_label + (/s$/.test(i.type_label) ? "" : "s")]); } });
+    return out;
+  }
   function setGlossary(list) { GLOSS = {}; (list || []).forEach(function (g) { GLOSS[g[0]] = { term: g[1], text: g[2] }; }); }
   if (typeof root !== "undefined" && root && root.RadarCore && root.RadarCore.GLOSSARY) setGlossary(root.RadarCore.GLOSSARY);
 
@@ -69,17 +77,24 @@
 
   function tiles(p) {
     var s = p.summary;
-    return '<div class="tiles">' + [[s.investors, "investors", ""], [s.active, "active now", ast("status")],
+    var T = [[s.investors, "investors", ""], [s.active, "active now", ast("status")],
       [s.gov_public, "gov / public funds", ast("gov_public")], [s.programs_open, "gov programs open", ""],
-      [s.companies, "similar companies", ""]].map(function (t) {
+      [s.companies, "similar companies", ""]];
+    if (p.criteria && p.criteria.any) {
+      T[2] = [p.investors.filter(function (i) { return i.meets; }).length, "meet your criteria", ast("criteria")];
+      if (p.criteria.sections.programs === false) T[3] = [p.investors.filter(function (i) { return (i.local_deals || []).length; }).length,
+        p.criteria.mustIn ? "with sourced " + p.criteria.mustIn + " investments" : "with local investments", ast("references")];
+    }
+    return '<div class="tiles">' + T.map(function (t) {
       return '<div class="tile"><b>' + t[0] + "</b><span>" + t[1] + t[2] + "</span></div>";
     }).join("") + "</div>";
   }
 
   function filters(active, items) {
     var counts = {};
-    if (items) FILTERS.forEach(function (f) { counts[f[0]] = filterInvestors(items, f[0]).length; });
-    return '<div class="filters" role="toolbar" aria-label="Filter investors">' + FILTERS.map(function (f) {
+    var F = crit && crit.types && crit.types.length && items ? [["all", "All"]].concat(typeFilters(items), [["active", "Active only"], ["tier_a", "Tier A"]]) : FILTERS;
+    if (items) F.forEach(function (f) { counts[f[0]] = filterInvestors(items, f[0]).length; });
+    return '<div class="filters" role="toolbar" aria-label="Filter investors">' + F.map(function (f) {
       var term = f[0] === "tier_a" ? ast("tier") : f[0] === "active" ? ast("status") : GROUP_TERM[f[0]] ? ast(GROUP_TERM[f[0]]) : "";
       return '<button type="button" data-filter="' + f[0] + '" aria-pressed="' + (f[0] === active) + '"' +
         (f[0] === active ? ' class="on"' : "") + ">" + f[1] + (items ? ' <small>' + counts[f[0]] + "</small>" : "") + "</button>" + term;
@@ -89,6 +104,7 @@
   function filterInvestors(items, key) {
     return (items || []).filter(function (i) {
       if (key === "private_vc" || key === "gov_public" || key === "other") return i.group === key;
+      if (String(key).indexOf("type:") === 0) return i.type === key.slice(5);
       if (key === "active") return i.status === "ACTIVE";
       if (key === "tier_a") return i.tier === "A";
       return true;
@@ -111,7 +127,7 @@
     return '<ul class="inv-list">' + items.map(function (i) {
       return '<li><button type="button" data-key="' + esc(i.key) + '" class="row' + (i.key === selectedKey ? " on" : "") +
         '"><span class="tier t-' + esc(i.tier) + '" title="Tier ' + esc(i.tier) + '">' + esc(i.tier) + '</span><span class="nm"><b>' + esc(i.name) +
-        "</b><small>" + esc(GROUPS[i.group]) + (i.partner ? " · " + esc(i.partner.name) : "") + (i.hq_country ? " · " + esc(i.hq_country) : "") +
+        "</b><small>" + esc(kind(i)) + (i.partner ? " · " + esc(i.partner.name) : "") + (i.hq_country ? " · " + esc(i.hq_country) : "") +
         '</small></span><span class="sc" title="Fit score">' + esc(i.score) + '<small>/10</small></span><span class="st s-' +
         esc(i.status) + '">' + esc(STATUS[i.status]) + "<small>" + esc(ago(i)) + "</small></span></button></li>";
     }).join("") + "</ul>";
@@ -145,12 +161,34 @@
       (withCopy ? '<button type="button" data-copy="' + esc(text) + '">Copy email</button>' : "") + "</div><pre>" + esc(text) + "</pre></div>";
   }
 
+  function criteriaBlock(i) {
+    if (!(i.checks || []).length) return "";
+    return '<div class="crit ' + (i.meets ? "ok" : "no") + '"><b>' + (i.meets ? "Meets your criteria" : "Does not meet your criteria") + ast("criteria") +
+      "</b><ul>" + i.checks.map(function (c) {
+        return '<li class="' + (c.ok ? "ok" : "no") + '"><span aria-hidden="true">' + (c.ok ? "✓" : "✗") + "</span> " + esc(c.label) + ': <span class="muted">' + esc(c.why) + "</span></li>";
+      }).join("") + "</ul></div>";
+  }
+  function references(i) {
+    var local = (i.local_deals || []).slice();
+    if (crit && crit.mustIn) (i.deals || []).forEach(function (d) {   // deals already in the required country count too
+      var t = " " + String(d.country || "").toLowerCase() + " ", w = crit.mustIn.toLowerCase();
+      if ((t.indexOf(w) >= 0 || (w === "canada" && /nova scotia|ontario|quebec|british columbia|alberta|new brunswick|halifax|toronto|montreal|vancouver/.test(t))) &&
+        !local.some(function (x) { return x.company === d.company; })) local.push(d);
+    });
+    var where = crit && crit.mustIn ? "Investments in " + crit.mustIn : "Local investments";
+    if (!local.length && !i.check_size_link && !(crit && crit.any)) return "";
+    return "<h4>References" + ast("references") + "</h4><ul class=\"refs\"><li><b>Cheque size:</b> " +
+      (i.check_size ? esc(i.check_size) + (i.check_size_link ? " " + link(i.check_size_link, "(source)") : "") : '<span class="muted">not found</span>') +
+      "</li><li><b>" + esc(where) + ":</b> " + (local.length ? local.map(function (d) {
+        return link(d.link, d.company) + agg(d) + ' <span class="muted">' + esc([d.round, monthName(d.month), d.country].filter(Boolean).join(", ")) + "</span>";
+      }).join("; ") : '<span class="muted">none sourced</span>') + "</li><li><b>Recent investments:</b> see Last deals</li></ul>";
+  }
   function investorBody(i, withCopy) {
     var pa = i.partner;
-    return '<p class="meta">' + pill(GROUPS[i.group], "g") + ast(GROUP_TERM[i.group]) + " " + pill(STATUS[i.status] + " · " + ago(i), "s-" + i.status) + ast("status") +
+    return '<p class="meta">' + pill(kind(i), "g") + (i.type_label ? "" : ast(GROUP_TERM[i.group])) + " " + pill(STATUS[i.status] + " · " + ago(i), "s-" + i.status) + ast("status") +
       ' <span class="fit">Fit <b>' + esc(i.score) + " / 10</b>" + ast("fit") + "</span> · Tier <b>" + esc(i.tier) + "</b>" + ast("tier") +
       (i.hq_country ? " · " + esc(i.hq_country) : "") + "</p>" +
-      (i.why_fit ? '<p class="why">' + esc(i.why_fit) + "</p>" : "") +
+      (i.why_fit ? '<p class="why">' + esc(i.why_fit) + "</p>" : "") + criteriaBlock(i) +
       '<div class="facts">' + (i.stages ? "<span><b>Stages" + ast("stage") + "</b> " + esc([].concat(i.stages).join(", ")) + "</span>" : "") +
       (i.check_size ? "<span><b>Check size" + ast("check") + "</b> " + esc(i.check_size) + "</span>" : "") +
       ((i.from_companies || []).length ? "<span><b>Backed companies like yours</b> " + esc(i.from_companies.join(", ")) + "</span>" : "") + "</div>" +
@@ -160,7 +198,7 @@
       ((i.warm || []).length ? "<h4>Who can introduce you" + ast("warm") + "</h4><ul>" + i.warm.map(function (w) {
         return "<li>" + esc(w.name) + (w.how ? ' <span class="muted">' + esc(w.how) + "</span>" : "") + "</li>";
       }).join("") + "</ul>" : "") +
-      "<h4>Last deals</h4>" + deals(i) +
+      "<h4>Last deals</h4>" + deals(i) + references(i) +
       "<h4>Outreach steps</h4>" + (list(i.outreach_steps, true) || '<p class="muted">No steps.</p>') +
       email(i, withCopy) +
       "<h4>Why this score" + ast("fit") + "</h4>" + reasons(i);
@@ -177,7 +215,7 @@
     if (!top.length) return "";
     return '<div class="top3">' + top.map(function (i, n) {
       return '<button type="button" class="card3" data-key="' + esc(i.key) + '"><span class="rank">' + (n + 1) + '</span><span class="c3-b"><b>' + esc(i.name) +
-        "</b><small>" + esc(GROUPS[i.group]) + " · Fit " + esc(i.score) + "/10 · Tier " + esc(i.tier) + " · " + esc(STATUS[i.status]) + "</small><span>" +
+        "</b><small>" + esc(kind(i)) + " · Fit " + esc(i.score) + "/10 · Tier " + esc(i.tier) + " · " + esc(STATUS[i.status]) + "</small><span>" +
         esc(i.why_fit || "") + "</span>" + (i.partner ? '<span class="who">Contact: ' + esc(i.partner.name) + "</span>" : "") + "</span></button>";
     }).join("") + "</div>";
   }
@@ -252,8 +290,14 @@
     ["countries", "Also worth a look: other countries"], ["plan", "Week-by-week outreach plan"], ["glossary", "Glossary: terms marked *"],
     ["sources", "Sources"]];
 
+  function shown() {
+    var off = crit && crit.sections ? crit.sections : {};
+    return SECTIONS.filter(function (x) {
+      return !((x[0] === "programs" && off.programs === false) || (x[0] === "filings" && off.filings === false) || (x[0] === "countries" && off.other_countries === false));
+    });
+  }
   function nav() {
-    return '<nav class="secnav" aria-label="Sections"><a href="#investors">Investors</a>' + SECTIONS.map(function (s) {
+    return '<nav class="secnav" aria-label="Sections"><a href="#investors">Investors</a>' + shown().map(function (s) {
       return '<a href="#' + s[0] + '">' + esc(s[1].split(":")[0].replace(" and their investors", "")) + "</a>";
     }).join("") + "</nav>";
   }
@@ -261,7 +305,7 @@
   function sections(p) {
     var body = { programs: programs(p), companies: companies(p), filings: filings(p), countries: others(p), plan: plan(p),
       glossary: glossary(), sources: sourcesList(p) };
-    return (p.coverage ? '<p class="note">' + esc(p.coverage) + "</p>" : "") + SECTIONS.map(function (x, n) {
+    return (p.coverage && !(crit && crit.any) ? '<p class="note">' + esc(p.coverage) + "</p>" : "") + shown().map(function (x, n) {
       return '<details class="sec" id="' + x[0] + '"' + (n < 2 || x[0] === "plan" ? " open" : "") + "><summary>" + esc(x[1]) + "</summary>" + body[x[0]] + "</details>";
     }).join("");
   }
@@ -293,18 +337,18 @@
     }).join("") + "</ol><h3>All investors at a glance</h3>" + glanceTable(p.investors) : "<p>" + esc(p.investors.length
       ? "No active investors: every investor found has no deal in the last 24 months. See sections 2 and 3."
       : emptyState()) + "</p>";
-    var secs = [
-      ["1. Start here", start],
-      ["2. Private VC firms", printInvestors(filterInvestors(p.investors, "private_vc"))],
-      ["3. Government &amp; public funds", printInvestors(filterInvestors(p.investors, "gov_public").concat(filterInvestors(p.investors, "other")))],
-      ["4. Government programs", programs(p)],
-      ["5. Similar companies &amp; their investors", companies(p)],
-      ["6. Public filings", filings(p)],
-      ["7. Also worth a look", others(p)],
-      ["8. Outreach plan", plan(p)],
-      ["9. Sources", '<div class="psrc">' + sourcesList(p) + "</div>"],
-      ["10. Glossary: terms marked *", glossary()]
-    ];
+    var invSecs = crit && crit.types && crit.types.length ? typeFilters(p.investors).map(function (f) {
+      return [esc(f[1]), printInvestors(filterInvestors(p.investors, f[0]))];
+    }) : [["Private VC firms", printInvestors(filterInvestors(p.investors, "private_vc"))],
+      ["Government &amp; public funds", printInvestors(filterInvestors(p.investors, "gov_public").concat(filterInvestors(p.investors, "other")))]];
+    var off = crit && crit.sections ? crit.sections : {};
+    var secs = [["Start here", start]].concat(invSecs,
+      off.programs === false ? [] : [["Government programs", programs(p)]],
+      [["Similar companies &amp; their investors", companies(p)]],
+      off.filings === false ? [] : [["Public filings", filings(p)]],
+      off.other_countries === false ? [] : [["Also worth a look", others(p)]],
+      [["Outreach plan", plan(p)], ["Sources", '<div class="psrc">' + sourcesList(p) + "</div>"], ["Glossary: terms marked *", glossary()]]
+    ).map(function (x, n) { return [(n + 1) + ". " + x[0], x[1]]; });
     return '<div class="report">' + header(p) + tiles(p) + secs.map(function (s) {
       return '<section class="psec"><h2>' + s[0] + "</h2>" + s[1] + "</section>";
     }).join("") + footer(p) + "</div>";
@@ -316,5 +360,5 @@
 
   return { esc: esc, header: header, tiles: tiles, filters: filters, filterInvestors: filterInvestors, searchInvestors: searchInvestors,
     investorList: investorList, panel: panel, top3: top3, nav: nav, sections: sections, footer: footer, glossary: glossary,
-    printReport: printReport, emptyState: emptyState, setGlossary: setGlossary };
+    printReport: printReport, emptyState: emptyState, setGlossary: setGlossary, setCriteria: setCriteria };
 });

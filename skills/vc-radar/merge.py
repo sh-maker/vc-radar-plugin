@@ -21,13 +21,26 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIMITS = {"standard": (12, 25), "deep": (20, 40)}
-INVESTOR_FIELDS = ["key", "name", "group", "hq_country", "website", "stages", "check_size", "from_companies",
-                   "led_count", "new_fund", "deals", "partner", "warm", "why_fit", "outreach_steps", "email"]
+INVESTOR_FIELDS = ["key", "name", "group", "type", "hq_country", "website", "stages", "check_size", "check_size_link",
+                   "from_companies", "led_count", "new_fund", "deals", "local_deals", "partner", "warm", "why_fit",
+                   "outreach_steps", "email"]
+TYPE_KEYS = {"vc": "private_vc", "angel": "other", "angel_group": "other", "family_office": "other",
+             "investment_group": "other", "corporate_vc": "other", "accelerator": "other", "government": "gov_public"}
+TYPE_ALIASES = {"private vc": "vc", "venture capital": "vc", "seed fund": "vc", "angels": "angel", "angel investor": "angel",
+                "angel network": "angel_group", "angel groups": "angel_group", "family offices": "family_office",
+                "family fund": "family_office", "family owned fund": "family_office", "family-owned fund": "family_office",
+                "investment groups": "investment_group", "syndicate": "investment_group", "corporate": "corporate_vc",
+                "cvc": "corporate_vc", "accelerators": "accelerator", "incubator": "accelerator", "gov": "government",
+                "gov_public": "government", "public fund": "government", "agency": "government", "agencies": "government"}
+CANADA = ["canada", "canadian", "nova scotia", "halifax", "ontario", "toronto", "quebec", "montreal", "british columbia",
+          "vancouver", "alberta", "calgary", "new brunswick", "newfoundland", "prince edward island", "manitoba",
+          "saskatchewan", "atlantic canada"]
 DEAL_FIELDS = ["company", "description", "sector", "round", "month", "role", "country", "link", "checked", "source_quality",
                "review", "review_note"]
 PROGRAM_FIELDS = ["name", "government", "country", "state", "kind", "amount", "stages", "eligibility", "status", "deadline",
                   "month", "stealth_ok", "stealth_note", "apply_steps", "link", "checked", "source_quality", "review", "review_note"]
-COMPANY_FIELDS = ["name", "description", "round", "month", "amount", "country", "link", "investors", "review", "review_note"]
+COMPANY_FIELDS = ["name", "description", "category", "round", "month", "amount", "country", "link", "investors", "review",
+                  "review_note"]
 FILING_FIELDS = ["country", "company", "form", "month", "amount", "investors", "link", "checked", "review", "review_note"]
 MAX_PART_BYTES = 5 * 1024 * 1024  # a helper file larger than this is refused, not parsed
 CONTROL = re.compile(r"[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]")
@@ -45,9 +58,21 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+NOT_NAMES = {"sample", "india", "usa", "us", "uk", "canada", "global", "europe", "asia", "mena", "gcc", "uae", "saudi arabia",
+             "singapore", "lead", "participant", "angel", "angels", "seed", "pre seed", "series a", "new", "old", "formerly",
+             "fka", "aka", "now", "investor", "investors", "individual", "corporate", "family office", "accelerator"}
+
+
 def aliases(name):
-    """The name without and inside brackets: "Sanabil Accelerator (Sanabil 500)" -> both forms."""
-    out = [norm(name)] + [norm(x) for x in re.findall(r"\((.*?)\)", str(name or ""))]
+    """The name, plus a bracketed alternative name: "Sanabil Accelerator (Sanabil 500)" -> both forms.
+    Bracket text that is not a name ("(India)", "(sample)", "(lead)") is ignored, so two different firms that share
+    it are never merged."""
+    out = [norm(name)]
+    for x in re.findall(r"\((.*?)\)", str(name or "")):
+        x = re.sub(r"^(formerly|fka|f\.k\.a\.|aka|now|previously)\s+", "", x.strip(), flags=re.I)
+        n = norm(x)
+        if n and len(n) >= 3 and n not in NOT_NAMES and x.strip().lower() not in NOT_NAMES:
+            out.append(n)
     return [x for x in out if x]
 
 
@@ -109,6 +134,60 @@ def merge_obj(a, b):
     return a
 
 
+def type_key(t):
+    k = re.sub(r"[\s-]+", "_", str(t or "").lower().strip())
+    return k if k in TYPE_KEYS else TYPE_ALIASES.get(str(t or "").lower().strip(), "")
+
+
+def as_list(v):
+    return [str(x).strip() for x in (v if isinstance(v, list) else re.split(r"[,;]", str(v or ""))) if str(x).strip()]
+
+
+def key_words(phrase):
+    stop = {"vendor", "vendors", "solution", "solutions", "company", "companies", "provider", "providers", "and", "or", "of", "the", "a"}
+    return [re.sub(r"s$", "", w) for w in re.split(r"[^a-z0-9]+", str(phrase).lower()) if w and w not in stop]
+
+
+def criteria_of(brief):
+    c = brief.get("criteria") if isinstance(brief.get("criteria"), dict) else {}
+    sec = c.get("sections") if isinstance(c.get("sections"), dict) else {}
+    return {"types": [t for t in map(type_key, as_list(c.get("investor_types"))) if t],
+            "not_types": [t for t in map(type_key, as_list(c.get("exclude_investor_types"))) if t],
+            "must_in": str(c.get("must_invest_in") or "").strip(),
+            "exclude": [(lab, key_words(lab)) for lab in as_list(c.get("exclude_company_types")) if key_words(lab)],
+            "programs": sec.get("programs") is not False, "filings": sec.get("filings") is not False,
+            "other_countries": sec.get("other_countries") is not False}
+
+
+def excluded_company(c, crit):
+    if not c.get("category"):
+        return ""
+    cat = " " + " ".join(re.sub(r"s$", "", w) for w in re.split(r"[^a-z0-9]+", c["category"].lower()) if w) + " "
+    for label, words in crit["exclude"]:
+        if all(" %s " % w in cat for w in words):
+            return label
+    return ""
+
+
+def in_country(place, target):
+    t = " " + re.sub(r"[^a-z.]+", " ", str(place or "").lower()) + " "
+    names = CANADA if target.lower() == "canada" else [target.lower()]
+    return any(" %s " % n in t for n in names)
+
+
+def fails_criteria(i, crit):
+    """Reasons an investor that has been checked fails the founder's hard rules (empty list = keep)."""
+    out = []
+    t = type_key(i.get("type")) or {"private_vc": "vc", "gov_public": "government"}.get(i.get("group"), "")
+    if t and ((crit["types"] and t not in crit["types"]) or t in crit["not_types"]):
+        out.append("type %s not wanted" % t)
+    checked = i.get("deals") or i.get("local_deals")
+    if crit["must_in"] and checked and not any(in_country(d.get("country"), crit["must_in"]) or in_country(d.get("description"), crit["must_in"])
+                                               for d in (i.get("deals") or []) + (i.get("local_deals") or [])):
+        out.append("no sourced investment in %s" % crit["must_in"])
+    return out
+
+
 def load_parts(folder):
     parts = {"companies": [], "investors": [], "programs": [], "filings": [], "other_countries": [],
              "outreach_plan": [], "sources": [], "review": []}
@@ -155,7 +234,10 @@ def main(argv=None):
         k = norm(c.get("name"))
         if k and (k not in comps or c["month"] > comps[k].get("month", "")):
             comps[k] = c
-    companies = sorted(comps.values(), key=lambda c: c.get("month", ""), reverse=True)[:max_c]
+    crit = criteria_of(brief)
+    excluded_cos = ["%s (%s)" % (c["name"], excluded_company(c, crit)) for c in comps.values() if excluded_company(c, crit)]
+    no_category = sum(1 for c in comps.values() if crit["exclude"] and not c.get("category"))
+    companies = sorted([c for c in comps.values() if not excluded_company(c, crit)], key=lambda c: c.get("month", ""), reverse=True)[:max_c]
 
     # Investors: from helper files and from other-country picks, one per firm.
     raw_inv = list(P["investors"])
@@ -196,6 +278,19 @@ def main(argv=None):
                 seen.add(dk)
                 deals.append(d)
         i["deals"] = sorted(deals, key=lambda d: d["month"], reverse=True)[:3]
+        local = []
+        for d in i.get("local_deals", []) or []:
+            if isinstance(d, dict) and d.get("company"):
+                d = pick(d, DEAL_FIELDS)
+                d["month"], d["role"] = month(d.get("month")), role_of(d.get("role"))
+                d.setdefault("checked", "opened")
+                d["source_quality"] = quality(d.get("link"))
+                local.append(d)
+        if local:
+            i["local_deals"] = sorted(local, key=lambda d: d["month"], reverse=True)[:3]
+        tk = type_key(i.get("type"))
+        if tk:
+            i["type"], i["group"] = tk, TYPE_KEYS[tk]
         p = i.get("partner")
         i["partner"] = pick(p, ["name", "title", "why", "link", "checked"]) if isinstance(p, dict) and p.get("name") else None
         mine = [c for c in companies if any(set(aliases(x["name"])) & al for x in c["investors"])]
@@ -215,6 +310,17 @@ def main(argv=None):
     # Most similar companies, then leads, then most recent deal.
     investors.sort(key=lambda i: (-len(i["from_companies"]), -i["led_count"],
                                   -(int(i["deals"][0]["month"].replace("-", "")) if i["deals"] and i["deals"][0]["month"] else 0)))
+    # The founder's hard rules: investors that were checked and fail them are left out.
+    excluded_inv, excluded_alias = [], set()
+    kept = []
+    for i in investors:
+        why = fails_criteria(i, crit)
+        if why:
+            excluded_inv.append("%s (%s)" % (i["name"], "; ".join(why)))
+            excluded_alias.update(aliases(i["name"]))
+        else:
+            kept.append(i)
+    investors = kept
     # Keep up to 5 places for investors found in the founder's other target countries.
     oc = [i for i in investors if i["_other"] and not i["from_companies"]][:5]
     investors = [i for i in investors if i not in oc][:max_i - len(oc)] + oc
@@ -243,7 +349,7 @@ def main(argv=None):
         g["source_quality"] = quality(g.get("link"))
         progs[norm(g["name"])] = merge_obj(progs.get(norm(g["name"]), {}), g)
     order = {"open": 0, "upcoming": 1, "closed": 2}
-    programs = sorted(progs.values(), key=lambda g: (order[g["status"]], str(g.get("deadline") or "9999")))
+    programs = sorted(progs.values(), key=lambda g: (order[g["status"]], str(g.get("deadline") or "9999"))) if crit["programs"] else []
 
     filings, fseen = [], set()
     for f in P["filings"]:
@@ -253,8 +359,10 @@ def main(argv=None):
             fseen.add(f["link"])
             filings.append(f)
 
+    if not crit["filings"]:
+        filings = []
     other = []
-    for o in P["other_countries"]:
+    for o in (P["other_countries"] if crit["other_countries"] else []):
         def find(name):
             return next((by_norm[x] for x in aliases(name) if x in by_norm), None)
         ks = [x if x in keys else find(x) for x in (o.get("investor_keys") or [])]
@@ -328,7 +436,10 @@ def main(argv=None):
     gaps = [{"name": i["name"], "key": i["key"], "missing": [m for m, bad_ in (
         ("partner", i["group"] != "other" and not i["partner"]), ("deals", len(i["deals"]) < 2),
         ("hq_country", not i.get("hq_country")), ("email", not (i.get("email") or {}).get("lines")),
-        ("outreach_steps", not i.get("outreach_steps"))) if bad_]} for i in investors]
+        ("outreach_steps", not i.get("outreach_steps")),
+        ("type", bool(crit["types"] or crit["not_types"]) and not i.get("type")),
+        ("check_size", bool(crit["must_in"] or crit["types"]) and not i.get("check_size")),
+        ("local_deals", bool(crit["must_in"]) and not i.get("local_deals"))) if bad_]} for i in investors]
     gaps = [g for g in gaps if g["missing"]]
     with open(os.path.join(a.folder, "gaps.json"), "w", encoding="utf-8") as fh:
         json.dump(gaps, fh, ensure_ascii=False, indent=1)
@@ -338,6 +449,12 @@ def main(argv=None):
              len(filings), len(other), len(sources)))
     if bad:
         print("Unreadable parts: " + "; ".join(bad))
+    if excluded_cos:
+        print("Excluded companies (your excluded types): " + "; ".join(excluded_cos))
+    if no_category:
+        print("Companies without a category (exclusions could not be checked): %d" % no_category)
+    if excluded_inv:
+        print("Excluded investors (fail your criteria): " + "; ".join(excluded_inv))
     if EMAIL.search(text):
         print("Warning: an email address is in the data; the dashboard blanks it, but remove it at the source.")
     no_src = sum(1 for x in companies + programs + filings if not (is_link(x.get("link")) and x.get("month")))
@@ -351,7 +468,7 @@ def main(argv=None):
     print("Gaps (%d investors, see gaps.json): " % len(gaps) +
           "; ".join("%s: %s" % (g["name"], ",".join(g["missing"])) for g in gaps[:12]) + (" ..." if len(gaps) > 12 else ""))
     # Investors named in similar companies' rounds that no helper has checked yet: the next investor-checker batches.
-    known = {a_ for i in investors for a_ in aliases(i["name"])}
+    known = {a_ for i in investors for a_ in aliases(i["name"])} | excluded_alias  # never re-check excluded ones
     cand = {}
     for c in companies:
         for x in c["investors"]:

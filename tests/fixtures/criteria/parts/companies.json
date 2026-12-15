@@ -1,0 +1,53 @@
+{
+ "companies": [
+  {
+   "name": "CatchLog (sample)",
+   "description": "catch documentation software",
+   "category": "traceability software",
+   "round": "Seed",
+   "month": "2026-06",
+   "country": "Canada",
+   "link": "https://news.example.com/catchlog",
+   "investors": [
+    {
+     "name": "East Coast Angels (sample)",
+     "role": "lead"
+    },
+    {
+     "name": "Big Seed VC (sample)",
+     "role": "participant"
+    }
+   ]
+  },
+  {
+   "name": "SensorBuoy (sample)",
+   "description": "water quality sensors",
+   "category": "hardware vendor",
+   "round": "Seed",
+   "month": "2026-05",
+   "country": "Canada",
+   "link": "https://news.example.com/sensorbuoy",
+   "investors": [
+    {
+     "name": "Hardware Angels (sample)",
+     "role": "lead"
+    }
+   ]
+  },
+  {
+   "name": "PlantFlow (sample)",
+   "description": "seafood plant software",
+   "category": "food processing software",
+   "round": "Seed",
+   "month": "2026-04",
+   "country": "Canada",
+   "link": "https://news.example.com/plantflow",
+   "investors": [
+    {
+     "name": "Plant Family Office (sample)",
+     "role": "lead"
+    }
+   ]
+  }
+ ]
+}

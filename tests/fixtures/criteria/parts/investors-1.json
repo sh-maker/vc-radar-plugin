@@ -1,0 +1,102 @@
+{
+ "investors": [
+  {
+   "name": "East Coast Angels (sample)",
+   "type": "angel_group",
+   "hq_country": "Canada",
+   "check_size": "CAD 50K-250K",
+   "check_size_link": "https://news.example.com/eca-cheque",
+   "deals": [
+    {
+     "company": "CatchLog (sample)",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-06",
+     "role": "lead",
+     "country": "Canada",
+     "link": "https://news.example.com/catchlog"
+    }
+   ],
+   "local_deals": [
+    {
+     "company": "Halifax Fish Co (sample)",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-02",
+     "role": "lead",
+     "country": "Nova Scotia, Canada",
+     "link": "https://news.example.com/halifax"
+    }
+   ]
+  },
+  {
+   "name": "Big Seed VC (sample)",
+   "type": "vc",
+   "hq_country": "United States",
+   "check_size": "USD 1M-3M",
+   "deals": [
+    {
+     "company": "CatchLog (sample)",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-06",
+     "role": "participant",
+     "country": "Canada",
+     "link": "https://news.example.com/catchlog"
+    },
+    {
+     "company": "A",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-09",
+     "role": "lead",
+     "country": "US",
+     "link": "https://news.example.com/a"
+    },
+    {
+     "company": "B",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-10",
+     "role": "lead",
+     "country": "US",
+     "link": "https://news.example.com/b"
+    }
+   ]
+  },
+  {
+   "name": "Ocean Family Office (sample)",
+   "type": "family_office",
+   "hq_country": "United Kingdom",
+   "check_size": "GBP 100K-300K",
+   "deals": [
+    {
+     "company": "UK Fish (sample)",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-08",
+     "role": "lead",
+     "country": "United Kingdom",
+     "link": "https://news.example.com/uk"
+    }
+   ]
+  },
+  {
+   "name": "Mega Investment Group (sample)",
+   "type": "investment_group",
+   "hq_country": "Canada",
+   "check_size": "CAD 5M-10M",
+   "deals": [
+    {
+     "company": "CanFish (sample)",
+     "description": "seafood traceability",
+     "round": "Seed",
+     "month": "2026-07",
+     "role": "lead",
+     "country": "Canada",
+     "link": "https://news.example.com/canfish"
+    }
+   ]
+  }
+ ]
+}

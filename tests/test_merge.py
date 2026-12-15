@@ -68,6 +68,14 @@ class MergeTest(unittest.TestCase):
         r = subprocess.run([sys.executable, MERGE, self.dir], capture_output=True, text=True)
         self.assertIn("Unreadable parts: huge.json", r.stdout)
 
+    def test_bracket_text_does_not_merge_different_firms(self):
+        sys.path.insert(0, os.path.join(ROOT, "skills", "vc-radar"))
+        import merge
+        self.assertNotEqual(set(merge.aliases("X Ventures (India)")), set(merge.aliases("Y Capital (India)")))
+        self.assertFalse(set(merge.aliases("X Ventures (India)")) & set(merge.aliases("Y Capital (India)")))
+        self.assertIn("sanabil 500", merge.aliases("Sanabil Accelerator (Sanabil 500)"))
+        self.assertIn("matrix india", merge.aliases("Z47 (formerly Matrix Partners India)"))
+
     def test_candidates_and_gaps(self):
         with open(os.path.join(self.dir, "candidates.json"), encoding="utf-8") as fh:
             cand = json.load(fh)

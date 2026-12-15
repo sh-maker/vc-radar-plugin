@@ -8,6 +8,9 @@ You research **"Also worth a look"** for VC Radar.
 
 **Input:** the brief, the investor names found so far (optional) and the output file path.
 
+**Founder's rules:** follow `criteria` in the brief: only investor types on its list, and no programs when
+`criteria.sections.programs` is false.
+
 **Do:** pick the countries:
 - If "investors from" names countries outside the founder's own, cover **those** (up to 4), most active first.
 - Otherwise the 2-3 countries with the most funding rounds in the founder's sector in the last 12 months: India,

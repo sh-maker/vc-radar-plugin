@@ -49,9 +49,13 @@ do not read their files yourself: `merge.py` does that.
 1. **In one message, start all independent helpers in parallel:** `vc-radar:comparables` → `parts/companies.json`;
    `vc-radar:gov-programs` → `parts/programs.json`; `vc-radar:other-countries` → `parts/other.json`; and, only when
    the founder's country is India, the United States or Canada, `vc-radar:filings` → `parts/filings.json`.
+   **Skip** any helper whose section the founder switched off in `brief.criteria.sections` (programs, filings,
+   other countries), and pass `brief.criteria` to every helper: the founder's rules are hard filters.
 2. When comparables finishes, run `python <this folder>/merge.py vc-radar-work --run <standard|deep>`. Its
    "Candidates to check" line (also `candidates.json`) lists the investors from the similar companies, most
-   frequent and lead investors first, already capped to the run's limit.
+   frequent and lead investors first, already capped to the run's limit. Its "Excluded" lines list companies and
+   investors left out by the founder's rules; when fewer candidates remain than the cap, run another comparables
+   pass for more rounds backed by the wanted investor types before checking more investors.
 3. **In one message, start `vc-radar:investor-checker` in batches of up to 5** candidates, all in parallel, each
    with the brief, its candidates (with the companies they backed and whether they led) and its own output file
    (`parts/investors-1.json`, `parts/investors-2.json`, ...).

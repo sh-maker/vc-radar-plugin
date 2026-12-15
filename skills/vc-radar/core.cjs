@@ -151,6 +151,7 @@
     d.investors.forEach(function (i) {
       i.deals = arr(i.deals).filter(function (x) { return x && typeof x === "object"; });
       i.warm = arr(i.warm).filter(function (x) { return x && x.name; });
+      i.local_deals = arr(i.local_deals).filter(function (x) { return x && typeof x === "object"; });
       i.outreach_steps = strs(i.outreach_steps);
       if (i.from_companies !== undefined) i.from_companies = strs(i.from_companies);
       var e = i.email && typeof i.email === "object" ? i.email : {};
@@ -168,6 +169,113 @@
     return today && parseMonth(today) && monthsSince(mm, today) < 0 ? null : mm;
   }
 
+  /* ---- Search criteria (brief.criteria, all optional): who may be listed, and what is excluded. ---- */
+  var TYPES = {
+    vc: ["Private VC", "private_vc"], angel: ["Angel investor", "other"], angel_group: ["Angel group", "other"],
+    family_office: ["Family office", "other"], investment_group: ["Investment group", "other"],
+    corporate_vc: ["Corporate VC", "other"], accelerator: ["Accelerator", "other"], government: ["Government / public fund", "gov_public"]
+  };
+  var TYPE_ALIASES = { "private vc": "vc", "venture capital": "vc", "seed fund": "vc", "seed vc": "vc", "angels": "angel",
+    "angel investor": "angel", "angel network": "angel_group", "angel groups": "angel_group", "family offices": "family_office",
+    "family fund": "family_office", "family owned fund": "family_office", "family-owned fund": "family_office",
+    "investment groups": "investment_group", "syndicate": "investment_group", "corporate": "corporate_vc", "cvc": "corporate_vc",
+    "accelerators": "accelerator", "incubator": "accelerator", "gov": "government", "gov_public": "government",
+    "public fund": "government", "agency": "government", "agencies": "government" };
+  function typeKey(t) {
+    var k = String(t || "").toLowerCase().trim().replace(/[\s-]+/g, "_");
+    if (TYPES[k]) return k;
+    var a = TYPE_ALIASES[String(t || "").toLowerCase().trim()];
+    return a || "";
+  }
+  function typeOf(inv) {
+    var k = typeKey(inv.type);
+    if (k) return k;
+    return inv.group === "private_vc" ? "vc" : inv.group === "gov_public" ? "government" : "";
+  }
+  /* Approximate rates to USD, used only to compare check sizes with the round size. */
+  var FX = { usd: 1, cad: 0.73, gbp: 1.27, eur: 1.08, inr: 0.012, aed: 0.27, sar: 0.27, sgd: 0.74, aud: 0.66 };
+  function money(v, cur) {
+    var t = String(v == null ? "" : v).toLowerCase().replace(/,/g, "");
+    var c = (/\b(usd|cad|gbp|eur|inr|aed|sar|sgd|aud)\b/.exec(t) || [])[1] || (/c\$|ca\$/.test(t) ? "cad" : /\$/.test(t) ? "usd" :
+      /£/.test(t) ? "gbp" : /€/.test(t) ? "eur" : /₹|\brs\b|lakh|crore/.test(t) ? "inr" : String(cur || "").toLowerCase());
+    var out = [], re = /(\d+(?:\.\d+)?)\s*(k|m|mn|million|thousand|lakh|cr|crore|b|bn)?\b/g, m;
+    while ((m = re.exec(t))) {
+      var n = parseFloat(m[1]), u = m[2] || "";
+      n *= u === "k" || u === "thousand" ? 1e3 : u === "m" || u === "mn" || u === "million" ? 1e6 : u === "lakh" ? 1e5 :
+        u === "cr" || u === "crore" ? 1e7 : u === "b" || u === "bn" ? 1e9 : 1;
+      if (n >= 1000) out.push(n * (FX[c] || 1));
+    }
+    if (!out.length) return null;
+    // "250K-1M" -> 250K..1M; a bare "1-2M" -> the unit of the second number applies to both
+    var r = /(\d+(?:\.\d+)?)\s*[-–to]+\s*(\d+(?:\.\d+)?)\s*(k|m|mn|million|lakh|cr|crore)\b/.exec(t);
+    if (r && out.length === 1) { var mul = /k/.test(r[3]) ? 1e3 : /lakh/.test(r[3]) ? 1e5 : /cr/.test(r[3]) ? 1e7 : 1e6; out = [parseFloat(r[1]) * mul * (FX[c] || 1), parseFloat(r[2]) * mul * (FX[c] || 1)]; }
+    return { min: Math.min.apply(null, out), max: Math.max.apply(null, out) };
+  }
+  function keyWords(phrase) {
+    return String(phrase || "").toLowerCase().split(/[^a-z0-9]+/).filter(function (w) {
+      return w && ["vendor", "vendors", "solution", "solutions", "company", "companies", "provider", "providers", "and", "or", "of", "the", "a"].indexOf(w) < 0;
+    }).map(function (w) { return w.replace(/s$/, ""); });
+  }
+  function criteriaOf(brief) {
+    var c = (brief && typeof brief.criteria === "object" && brief.criteria) || {};
+    var list = function (v) { return (Array.isArray(v) ? v : String(v || "").split(/,|;/)).map(function (x) { return String(x).trim(); }).filter(Boolean); };
+    var sec = c.sections || {};
+    var hasCrit = !!(brief && typeof brief.criteria === "object" && brief.criteria);
+    var round = !hasCrit ? null : money(c.round_min != null || c.round_max != null ? (c.round_min || "") + "-" + (c.round_max || "") + " " + (c.currency || "") : (brief || {}).round_size, c.currency);
+    return {
+      types: list(c.investor_types).map(typeKey).filter(Boolean),
+      notTypes: list(c.exclude_investor_types).map(typeKey).filter(Boolean),
+      mustIn: String(c.must_invest_in || "").trim(),
+      requireStage: !!c.require_stage,
+      round: round,
+      excludeCompanies: list(c.exclude_company_types).map(keyWords).filter(function (k) { return k.length; }),
+      excludeLabels: list(c.exclude_company_types),
+      sections: { programs: sec.programs !== false, filings: sec.filings !== false, other_countries: sec.other_countries !== false },
+      any: !!(list(c.investor_types).length || list(c.exclude_investor_types).length || c.must_invest_in || c.require_stage ||
+        c.round_min != null || c.round_max != null || list(c.exclude_company_types).length)
+    };
+  }
+  /* A company is excluded when every key word of an excluded type appears in its category. */
+  function excludedCompany(co, crit) {
+    var cat = " " + String(co.category || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").map(function (w) { return w.replace(/s$/, ""); }).join(" ") + " ";
+    if (!co.category) return "";
+    for (var i = 0; i < crit.excludeCompanies.length; i++) {
+      if (crit.excludeCompanies[i].every(function (w) { return cat.indexOf(" " + w + " ") >= 0; })) return crit.excludeLabels[i];
+    }
+    return "";
+  }
+  function countryHit(place, target) {
+    var t = " " + String(place || "").toLowerCase().replace(/[^a-z.]+/g, " ") + " ", want = target.toLowerCase();
+    var names = REGIONS[want] || (want === "canada" ? ["canada", "canadian", "nova scotia", "halifax", "ontario", "toronto", "quebec",
+      "montreal", "british columbia", "vancouver", "alberta", "calgary", "new brunswick", "newfoundland", "prince edward island",
+      "manitoba", "saskatchewan", "atlantic canada"] : [want]);
+    return names.some(function (n) { return t.indexOf(" " + n + " ") >= 0; });
+  }
+  /* Hard checks against the founder's criteria. Any failure caps the score, so a misfit can never rank high. */
+  function checkCriteria(inv, brief, crit) {
+    var out = [], ty = typeOf(inv), want = normRound((brief || {}).stage);
+    if (crit.types.length || crit.notTypes.length) {
+      var okT = !!ty && (!crit.types.length || crit.types.indexOf(ty) >= 0) && crit.notTypes.indexOf(ty) < 0;
+      out.push({ label: "Investor type", ok: okT, why: (ty ? TYPES[ty][0] : "type unknown") + (okT ? " is on your list" : " is not on your list") });
+    }
+    if (crit.mustIn) {
+      var all = (inv.deals || []).concat(inv.local_deals || []);
+      var hit = all.filter(function (d) { return countryHit(d.country, crit.mustIn) || countryHit(d.description, crit.mustIn); })[0];
+      out.push({ label: "Invests in " + crit.mustIn, ok: !!hit, why: hit ? hit.company + " (" + hit.month + ")" : "no sourced investment in " + crit.mustIn });
+    }
+    if (crit.requireStage && want) {
+      var st = (inv.deals || []).concat(inv.local_deals || []).filter(function (d) { return normRound(d.round) === want; })[0];
+      var said = String([].concat(inv.stages || []).join(" ")).toLowerCase().indexOf(want) >= 0;
+      out.push({ label: "Invests at " + want, ok: !!(st || said), why: st ? st.company + " (" + st.round + ")" : said ? "stated stage: " + [].concat(inv.stages).join(", ") : "no " + want + " deal found" });
+    }
+    var ck = money(inv.check_size);
+    if (crit.round && ck) {
+      var tooBig = ck.min > crit.round.max;
+      out.push({ label: "Check size fits your round", ok: !tooBig, why: tooBig ? "smallest check is larger than your round" : "checks fit a round of your size" });
+    }
+    return out;
+  }
+
   function clean(raw, today) {
     var d = scrub(shape(JSON.parse(JSON.stringify(raw || {}))), "");
     var dropped = { deals: 0, companies: 0, programs: 0, filings: 0 };
@@ -180,13 +288,16 @@
       if (kind) dropped[kind] += (list || []).length - out.length;
       return out;
     }
-    d.companies = keep(d.companies, "companies", function (c) { return c.name; });
-    d.programs = keep(d.programs, "programs", function (p) { return p.name; });
-    d.filings = keep(d.filings, "filings", function (f) { return f.company; });
+    var crit = criteriaOf(d.brief);
+    d.companies = keep(d.companies, "companies", function (c) { return c.name && !excludedCompany(c, crit); });
+    d.programs = crit.sections.programs ? keep(d.programs, "programs", function (p) { return p.name; }) : [];
+    d.filings = crit.sections.filings ? keep(d.filings, "filings", function (f) { return f.company; }) : [];
+    if (!crit.sections.other_countries) d.other_countries = [];
     d.investors = (d.investors || []).filter(function (i) { return i && i.name; }).map(function (i) {
       var deals = keep(i.deals, "deals", function (x) { return x.company; });
       deals.sort(function (a, b) { return a.month < b.month ? 1 : a.month > b.month ? -1 : 0; });
       i.deals = deals.slice(0, 3);
+      i.local_deals = keep(i.local_deals, "deals", function (x) { return x.company; }).slice(0, 3);
       if (i.partner && !(i.partner.name && String(i.partner.name).trim())) i.partner = null;
       return i;
     });
@@ -250,20 +361,43 @@
     reasons.push(["Warm path", wm, 5, warm.length ? warm.length + " connection" + plural(warm.length, "", "s") : "none yet"]);
     pts += wm;
 
+    var crit = criteriaOf(brief);
     var targets = regionTargets((brief || {}).investors_from), hq = inv.hq_country || "", geo, why;
-    if (!targets.length) { geo = 10; why = "you take investors from anywhere"; }
+    if (crit.mustIn) {
+      var inC = (inv.deals || []).concat(inv.local_deals || []).filter(function (d) { return countryHit(d.country, crit.mustIn); });
+      geo = inC.length ? 10 : 0;
+      why = inC.length ? inC.length + " sourced investment" + plural(inC.length, "", "s") + " in " + crit.mustIn : "none in " + crit.mustIn;
+      reasons.push(["Invests in " + crit.mustIn, geo, 10, why]);
+      geo = null;
+    }
+    if (geo === null) { pts += reasons[reasons.length - 1][1]; }
+    else if (!targets.length) { geo = 10; why = "you take investors from anywhere"; }
     else if (inRegion(hq, targets)) { geo = 10; why = "based in " + hq; }
     else {
       var hit = deals.filter(function (d) { return inRegion(d.country, targets); })[0];
       if (hit) { geo = 10; why = "invests in " + hit.country; }
       else { geo = 0; why = hq ? "based in " + hq : "no sourced sign of your region"; }
     }
-    reasons.push(["Invests in your target region", geo, 10, why]);
-    pts += geo;
+    if (geo !== null) { reasons.push(["Invests in your target region", geo, 10, why]); pts += geo; }
 
-    var score = Math.max(1, Math.min(10, pyRound(pts / 11.0)));
+    var ck = money(inv.check_size);
+    if (crit.round) {
+      var cs, cw;
+      if (!ck) { cs = 3; cw = "check size not found"; }
+      else if (ck.min > crit.round.max) { cs = 0; cw = "checks larger than your whole round"; }
+      else if (ck.max >= crit.round.min * 0.02) { cs = 10; cw = "checks fit your round"; }
+      else { cs = 5; cw = "small checks for your round"; }
+      reasons.push(["Check size fits your round", cs, 10, cw]);
+      pts += cs;
+    }
+
+    var maxTotal = reasons.reduce(function (a, r) { return a + r[2]; }, 0) || 110;
+    var score = Math.max(1, Math.min(10, pyRound(pts * 10 / maxTotal)));
     var tier = inv.status === "QUIET" ? "Cut" : score >= 8 ? "A" : score >= 6 ? "B" : "C";
-    return { score: score, tier: tier, reasons: reasons.map(function (r) {
+    var checks = crit.any ? checkCriteria(inv, brief, crit) : [];
+    var fails = checks.filter(function (c) { return !c.ok; });
+    if (fails.length) { score = Math.min(score, 3); tier = "Cut"; }
+    return { score: score, tier: tier, meets: !fails.length, checks: checks, reasons: reasons.map(function (r) {
       return { label: r[0], points: r[1], max: r[2], why: r[3] };
     }) };
   }
@@ -313,7 +447,9 @@
       var st = statusOf(i, today);
       i.status = st.status; i.last_deal = st.last_deal; i.months_since = st.months_since;
       var sc = scoreInvestor(i, d.brief, today);
-      i.score = sc.score; i.tier = sc.tier; i.reasons = sc.reasons;
+      i.score = sc.score; i.tier = sc.tier; i.reasons = sc.reasons; i.meets = sc.meets; i.checks = sc.checks;
+      i.type = typeOf(i); i.type_label = i.type ? TYPES[i.type][0] : "";
+      if (i.type) i.group = TYPES[i.type][1];
       return i;
     });
     d.investors.sort(function (a, b) {
@@ -328,6 +464,7 @@
       companies: d.companies.length
     };
     d.coverage = coverageNote(d.brief);
+    d.criteria = criteriaOf(d.brief);
     d.dropped = r.dropped;
     d.today = today;
     return d;
@@ -353,6 +490,8 @@
     ["filing", "PAS-3 / Form D / Form 45-106F1", "Official filings that report a share allotment or fundraise: India (Registrar of Companies), United States (SEC), Canada (securities regulators)."],
     ["accelerator", "Accelerator", "A program that gives a small investment, mentoring and introductions to a batch of startups over a few months."],
     ["aggregator", "Aggregator source", "A data website (for example Tracxn or Crunchbase) rather than a news or official page; confirm before relying on it."],
+    ["criteria", "Meets your criteria", "Every investor is checked against the rules in your brief (investor types, country they must invest in, stage, check size). Anyone who fails a rule is capped at a fit score of 3 and marked Cut, so a misfit can never rank high."],
+    ["references", "References", "Evidence that the investor is real and right for you: recent investments, their usual cheque size (with a source), and companies or groups they funded in your country or region."],
     ["review", "Reviewer check", "An independent second pass re-opened each source. 'Not re-confirmed' = the page could not be opened again; 'detail differs' = the main fact holds but one detail (stage, role, month or status) did not match. Claims the source did not support were removed."],
     ["fingerprint", "Data fingerprint", "A SHA-256 code of the data behind this report; if any value is changed, the code no longer matches."]
   ];
@@ -436,15 +575,18 @@
     var invCols = [["Rank", 6], ["Investor", 28], ["Tier*", 7], ["Fit score* (1-10)", 10], ["Status*", 9], ["Last deal", 10],
       ["HQ country", 14], ["Stages*", 18], ["Check size*", 18], ["Partner* to contact", 22], ["Partner title", 24], ["Partner profile link", 40],
       ["Why they fit", 50], ["Backed companies like yours", 28], ["Rounds led* (similar companies)", 12], ["Last 3 deals (month, company, round, link)", 60],
-      ["Outreach steps", 60], ["Email subject", 28], ["Email (4 lines)", 60], ["Warm intro* contacts", 24], ["Firm website", 30], ["Why this score", 50]];
+      ["Outreach steps", 60], ["Email subject", 28], ["Email (4 lines)", 60], ["Warm intro* contacts", 24], ["Firm website", 30], ["Why this score", 50],
+      ["Type", 18], ["Meets your criteria*", 12], ["Criteria checks", 50], ["Cheque size source", 40], ["Local investments (references*)", 60]];
     function invRows(group) {
-      return p.investors.filter(function (i) { return i.group === group; }).map(function (i) {
+      return p.investors.filter(function (i) { return group.indexOf("type:") === 0 ? i.type === group.slice(5) : i.group === group; }).map(function (i) {
         return [p.investors.indexOf(i) + 1, i.name, i.tier, i.score, STATUS_NAMES[i.status] || i.status, i.last_deal || "", i.hq_country || "",
           str(i.stages) || (Array.isArray(i.stages) ? i.stages.join(", ") : ""), str(i.check_size), i.partner ? i.partner.name : "",
           i.partner ? i.partner.title || "" : "", i.partner ? i.partner.link || "" : "", i.why_fit || "", (i.from_companies || []).join(", "),
           i.led_count || 0, dealText(i), (i.outreach_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"),
           (i.email || {}).subject || "", ((i.email || {}).lines || []).join("\n"),
-          (i.warm || []).map(function (w) { return w.name + (w.how ? " (" + w.how + ")" : ""); }).join(", "), i.website || "", scoreText(i)];
+          (i.warm || []).map(function (w) { return w.name + (w.how ? " (" + w.how + ")" : ""); }).join(", "), i.website || "", scoreText(i),
+          i.type_label || "", (i.checks || []).length ? (i.meets ? "Yes" : "No") : "", (i.checks || []).map(function (c) { return (c.ok ? "OK " : "NO ") + c.label + ": " + c.why; }).join("\n"),
+          i.check_size_link || "", (i.local_deals || []).map(function (d) { return d.month + " " + d.company + (d.round ? " (" + d.round + ")" : "") + (d.country ? ", " + d.country : "") + " " + (d.link || ""); }).join("\n")];
       });
     }
     var counts = { private_vc: 0, gov_public: 0, other: 0 };
@@ -471,12 +613,8 @@
       ["Rules", "Every deal, company, program and filing has a source link and a month, or it is left out. No email addresses or phone numbers are collected. This is research, not investment advice; check links before acting."],
       ["", ""],
       { h: ["Terms marked *", "Meaning"] }].concat(GLOSSARY.map(function (g) { return [g[1] + "*", g[2]]; }));
-    return [
-      { name: "1 How to read", title: ["VC Radar · " + (b.company || "Investor research"), "How to read this workbook"], notes: true, cols: [["", 32], ["", 100]], rows: how },
-      { name: "2 Private VC", cols: invCols, rows: invRows("private_vc") },
-      { name: "3 Government & Public Funds", cols: invCols, rows: invRows("gov_public") },
-      { name: "4 Other Investors", cols: invCols, rows: invRows("other") },
-      { name: "5 Government Programs", cols: [["Program", 34], ["Status", 10], ["Deadline", 16], ["Government", 24], ["Country / state", 20],
+    var SH = {
+      programs: { name: "Government Programs", cols: [["Program", 34], ["Status", 10], ["Deadline", 16], ["Government", 24], ["Country / state", 20],
         ["Kind", 16], ["Amount", 22], ["Stages*", 16], ["Who can apply", 50], ["Stealth OK*", 10], ["Stealth note", 30],
         ["How to apply", 60], ["Announced / opened", 12], ["Source link", 40], ["Source type", 12], ["Reviewer check*", 30]],
         rows: p.programs.map(function (g) {
@@ -484,25 +622,54 @@
             g.amount || "", str(g.stages), g.eligibility || "", g.stealth_ok ? "Yes" : "No", g.stealth_note || "",
             (g.apply_steps || []).map(function (s, k) { return (k + 1) + ". " + s; }).join("\n"), g.month || "", g.link || "", g.source_quality || "", reviewText(g)];
         }) },
-      { name: "6 Similar Companies", cols: [["Company", 26], ["What they do", 50], ["Round", 18], ["Month", 10], ["Amount", 16], ["Country", 14],
+      companies: { name: "Similar Companies", cols: [["Company", 26], ["What they do", 50], ["Round", 18], ["Month", 10], ["Amount", 16], ["Country", 14],
         ["Investors (lead* marked)", 60], ["Source link", 40], ["Reviewer check*", 30]],
         rows: p.companies.map(function (c) {
           return [c.name, c.description || "", c.round || "", c.month, c.amount || "", c.country || "",
             (c.investors || []).map(function (x) { return x.name + (x.role === "lead" ? " (lead)" : ""); }).join(", "), c.link, reviewText(c)];
         }) },
-      { name: "7 Public Filings", cols: [["Country", 10], ["Company", 26], ["Form*", 24], ["Month", 10], ["Amount", 22], ["Investors named", 60], ["Source link", 40]],
+      filings: { name: "Public Filings", cols: [["Country", 10], ["Company", 26], ["Form*", 24], ["Month", 10], ["Amount", 22], ["Investors named", 60], ["Source link", 40]],
         rows: p.filings.map(function (f) { return [f.country, f.company, f.form || "", f.month, f.amount || "", (f.investors || []).join(", "), f.link]; }) },
-      { name: "8 Other Countries", cols: [["Country", 18], ["Why", 70], ["Investors there", 50], ["Programs open to foreign startups", 50], ["Source link", 40]],
+      countries: { name: "Other Countries", cols: [["Country", 18], ["Why", 70], ["Investors there", 50], ["Programs open to foreign startups", 50], ["Source link", 40]],
         rows: p.other_countries.map(function (o) {
           var names = {}; p.investors.forEach(function (i) { names[i.key] = i.name; });
           return [o.country, o.why || "", (o.investor_keys || []).map(function (k) { return names[k]; }).filter(Boolean).join(", "),
             (o.program_names || []).join(", "), o.why_link || ""];
         }) },
-      { name: "9 Outreach Plan", cols: [["Week", 8], ["Focus", 34], ["Actions", 100]],
+      plan: { name: "Outreach Plan", cols: [["Week", 8], ["Focus", 34], ["Actions", 100]],
         rows: p.outreach_plan.map(function (w) { return [w.week, w.title || "", (w.actions || []).map(function (a) { return "• " + a; }).join("\n")]; }) },
-      { name: "10 Sources", cols: [["Title", 60], ["Link", 80], ["Checked", 12]],
+      sources: { name: "Sources", cols: [["Title", 60], ["Link", 80], ["Checked", 12]],
         rows: (p.sources || []).map(function (s) { return [s.title || "", s.link, s.checked === "search" ? "search result" : "page opened"]; }) }
-    ];
+    };
+    var crit = p.criteria || {}, off = crit.sections || {};
+    var invSheets = crit.types && crit.types.length ? (function () {
+      var seen = {}, out = [];
+      p.investors.forEach(function (i) { if (i.type && !seen[i.type]) { seen[i.type] = 1; out.push([TYPES[i.type][0] + (/s$/.test(TYPES[i.type][0]) ? "" : "s"), "type:" + i.type]); } });
+      return out;
+    })() : [["Private VC", "private_vc"], ["Government & Public Funds", "gov_public"], ["Other Investors", "other"]];
+    var list = invSheets.map(function (x) { return { name: x[0], cols: invCols, rows: invRows(x[1]) }; });
+    if (off.programs !== false) list.push(SH.programs);
+    list.push(SH.companies);
+    if (off.filings !== false) list.push(SH.filings);
+    if (off.other_countries !== false) list.push(SH.countries);
+    list.push(SH.plan, SH.sources);
+    list.forEach(function (x, n) { x.name = (n + 2) + " " + x.name; });
+    how.splice(6, 9);
+    var whatHolds = list.map(function (x) {
+      return [x.name, x.cols === invCols ? x.rows.length + (x.rows.length === 1 ? " investor" : " investors") + ", best fit first: who to contact, references, last deals, outreach steps and a ready email." :
+        ({ "Government Programs": p.programs.length + " grants, seed funds and schemes: status, deadline, who can apply and how to apply.",
+          "Similar Companies": p.companies.length + " companies like yours that raised recently, and who invested (the source of the investor list).",
+          "Public Filings": p.filings.length + " official funding filings in your space.",
+          "Other Countries": p.other_countries.length + " other countries worth a look, with their investors and programs.",
+          "Outreach Plan": "Week-by-week plan: who to contact and which applications to send first.",
+          "Sources": (p.sources || []).length + " links behind every fact in this workbook." })[x.name.replace(/^\d+ /, "")] || ""];
+    });
+    Array.prototype.splice.apply(how, [6, 0].concat(whatHolds));
+    if (crit.any) how.splice(5, 0, ["Your criteria", [crit.types.length ? "investor types: " + crit.types.map(function (t) { return TYPES[t][0]; }).join(", ") : "",
+      crit.mustIn ? "must invest in " + crit.mustIn : "", crit.requireStage ? "must invest at your stage" : "",
+      crit.excludeLabels.length ? "excluded companies: " + crit.excludeLabels.join(", ") : "",
+      off.programs === false ? "no government programs" : ""].filter(Boolean).join(" · ")]);
+    return [{ name: "1 How to read", title: ["VC Radar · " + (b.company || "Investor research"), "How to read this workbook"], notes: true, cols: [["", 32], ["", 100]], rows: how }].concat(list);
   }
 
   function toXLSX(p) {
@@ -589,5 +756,5 @@
   return { parseMonth: parseMonth, monthsSince: monthsSince, normRound: normRound, pyRound: pyRound, words: words,
     isLink: isLink, clean: clean, statusOf: statusOf, scoreInvestor: scoreInvestor, coverageNote: coverageNote,
     prepare: prepare, toCSV: toCSV, GROUP_NAMES: GROUP_NAMES, GLOSSARY: GLOSSARY, GLOSS: GLOSS,
-    workbookSheets: workbookSheets, toXLSX: toXLSX };
+    workbookSheets: workbookSheets, toXLSX: toXLSX, criteriaOf: criteriaOf, money: money, TYPES: TYPES };
 });
